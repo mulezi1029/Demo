@@ -3,12 +3,15 @@
 // extra 示例 { staff: prices => 0 }。未知票种仍抛 RangeError。
 function createPricing(extra = {}) {
   // 计算策略对象，默认支持 standard、member、pair 三种策略，并支持传入额外的策略
+  
+  const sum = (prices) => prices.reduce((total, price) => total + price, 0);
+
   const strategies = {
-    standard: prices => prices.reduce((total, price) => total + price, 0),
-    member: prices => Math.round(prices.reduce((total, price) => total + price, 0) * 0.8),
+    standard: sum,
+    member: prices => Math.round(sum(prices) * 0.8),
     pair: prices => {
-      const pairCount = Math.floor(prices.length / 2);
-      return Math.max(0, prices.reduce((total, price) => total + price, 0) - pairCount * 1200);
+      const discount = Math.floor(prices.length / 2) * 1200;
+      return Math.max(0, sum(prices) - discount);
     },
     ...extra,
   };
@@ -16,7 +19,7 @@ function createPricing(extra = {}) {
   // 返回一个计价函数，根据传入的策略和价格计算总价
   return function quote(plan, prices) {
     // 如果策略不存在，抛出 RangeError
-    if (!strategies[plan]) {
+    if (!Object.hasOwn(strategies, plan) || typeof strategies[plan] !== 'function') {
       throw new RangeError('还没有这个票种的计价规则');
     }
     // 根据策略计算总价
