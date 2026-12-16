@@ -51,10 +51,12 @@ function createTheater(api, source = 'local') {
 
   function change(next) {
     const previous = selected;
-    history.execute({
+    const command = {
       execute: () => apply(next),
       undo: () => apply(previous),
-    });
+    };
+    history.execute(command);
+    changes.emit([...next]);
   }
 
   function total(ticket) {
