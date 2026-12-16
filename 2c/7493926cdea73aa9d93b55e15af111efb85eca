@@ -1,0 +1,14 @@
+design-patterns-lab/src/theater.js
+  h_3876a1d87f96ce 54,57-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "2c7493926cdea73aa9d93b55e15af111efb85eca",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
