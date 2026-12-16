@@ -56,7 +56,6 @@ function createTheater(api, source = 'local') {
       undo: () => apply(previous),
     };
     history.execute(command);
-    changes.emit([...next]);
   }
 
   function total(ticket) {

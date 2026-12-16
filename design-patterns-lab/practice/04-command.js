@@ -30,6 +30,8 @@ function createHistory() {
           this.redoStack.push(command); // 将撤销的命令添加到重做栈中，用于后续重做
         } catch (error) {
           console.error(error);
+          // 撤销失败，需要命令重新放入撤销栈中原来位置，以便后续重试
+          this.undoStack.concat([command]);
           return;
         }
       }
@@ -44,6 +46,8 @@ function createHistory() {
           this.undoStack.push(command); // 将重做命令添加到撤销栈中，用于后续撤销
         } catch (error) {
           console.error(error);
+          // 重做失败，需要命令重新放入重做栈中原来位置，以便后续重试
+          this.redoStack.concat([command]);
           return;
         }
       }
