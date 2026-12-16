@@ -38,41 +38,35 @@ function adaptSeats(source, data) {
         return cents;
       };
 
-      // 校验座位：
-      // 1. 编号必须是合法的正整数、正整数字符串，否则抛出 RangeError
-      // 2. 价格必须是合法的数字、数字字符串，否则抛出 RangeError
-      // 2. 状态必须是 OPEN 或 TAKEN，否则抛出 RangeError
-      const validateSeat = (seat) => {
-        // 先验证编号：必须是合法的正整数、正整数字符串，否则抛出 RangeError
-        const number = seat.number;
+      // 座位状态解析：将状态转换为布尔值
+      const parseSeatStatus = (status) => {
+        // 再验证状态：必须是 OPEN 或 TAKEN，否则抛出 RangeError
+        if (status !== 'OPEN' && status !== 'TAKEN') {
+          throw new RangeError(`未知座位库存状态：${status}`);
+        }
+        return status === 'TAKEN';
+      }
+
+      // 座位编号解析：将编号转换为数字
+      const parseSeatNumber = (number) => {
         if (
+          (typeof number !== 'string' && typeof number !== 'number') ||
           (typeof number === 'string' && !/^\d+$/.test(number)) ||
           !Number.isSafeInteger(Number(number)) ||
           Number(number) <= 0
         ) {
           throw new RangeError(`非法座位编号：${number}`);
         }
-
-        // 验证金额：必须是合法的数字、数字字符串，否则抛出 RangeError
-        const yuan = seat.yuan;
-
-
-
-        // 再验证状态：必须是 OPEN 或 TAKEN，否则抛出 RangeError
-        if (seat.status !== 'OPEN' && seat.status !== 'TAKEN') {
-          throw new RangeError(`未知座位库存状态：${seat.status}`);
-        }
-        return true;
+        return Number(number);
       }
 
       const result = [];
       data.forEach(item => {
         item.seats.forEach((seat) => {
-          validateSeat(seat);
           result.push({
-            id: `${item.line}${Number(seat.number).toString()}`,
+            id: `${item.line}${parseSeatNumber(seat.number)}`,
             price: parseAmount(seat.yuan),
-            sold: seat.status === 'TAKEN',
+            sold: parseSeatStatus(seat.status),
           });
         });
       });
