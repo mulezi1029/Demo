@@ -1,0 +1,21 @@
+design-patterns-lab/practice/01-strategy.js
+  s_940a8a2a9d8897::t_2e01d789e1fc82 5-16,18-23
+design-patterns-lab/practice/02-adapter.js
+  s_940a8a2a9d8897::t_d456771843c628 6,8,10-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "8d0e972eeb49f4f45a739dcda860234f093136f4",
+  "prompts": {},
+  "sessions": {
+    "s_940a8a2a9d8897": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "fa60f270-9b32-4416-9fa1-5ad970f3b852",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "cy <cheny56@trip.com>"
+    }
+  }
+}
