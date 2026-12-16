@@ -1,0 +1,14 @@
+design-patterns-lab/practice/04-command.js
+  h_3876a1d87f96ce 33-34,49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "79fdc0b2fc6b05c0b9c1b57cbca4e33ddb5e88a2",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
