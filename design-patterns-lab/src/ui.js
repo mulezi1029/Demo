@@ -1,0 +1,289 @@
+const $ = selector => document.querySelector(selector);
+const money = cents => '¥' + (cents / 100).toFixed(2).replace(/\.00$/, '');
+const icons = {
+  reset: 'M3 4v6h6M4 10a9 9 0 1 1 1 7',
+  book: 'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
+  film: 'M3 3h18v18H3zM7 3v18M17 3v18M3 8h4m10 0h4M3 16h4m10 0h4M7 12h10',
+  undo: 'm9 5-6 6 6 6M3 11h11q7 0 7 8',
+  redo: 'm15 5 6 6-6 6m6-6H10q-7 0-7 8',
+  database: 'M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0',
+  down: 'm6 9 6 6 6-6',
+  right: 'm9 6 6 6-6 6',
+  next: 'M4 12h16m-6-6 6 6-6 6',
+  play: 'M6 4v16l14-8Z',
+  x: 'm6 6 12 12M6 18 18 6',
+  check: 'm5 12 5 5L20 7',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3',
+  pulse: 'M2 12h5l3-9 4 18 3-9h5',
+  bulb: 'M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm1 4h4',
+  code: 'm7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+};
+function icon(name) {
+  return `<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg></i>`;
+}
+document.querySelectorAll('[data-icon]').forEach(el => {
+  el.outerHTML = icon(el.dataset.icon);
+});
+
+const tasks = [
+  {
+    en: 'Strategy', file: 'strategy',
+    goal: '增加双人票策略，每两张减 12 元。让调用方也能传入新的计价规则。',
+    tip: '先选双人票，观察缺少策略时的提示。把票种映射到函数，分别计算原价和优惠。D5、D6 应合计 84 元。',
+  },
+  {
+    en: 'Adapter', file: 'adapter',
+    goal: '接入合作票源，把按排嵌套的数据转换为统一的座位列表。',
+    tip: '查看 src/theater.js 里的 inventory。逐排展开，注意 “01” 的前导零和元转分的舍入。切换票源后两座共 85 元。',
+  },
+  {
+    en: 'Observer', file: 'observer',
+    goal: '让变更计数和选座记录同时收到通知，并支持独立取消订阅。',
+    tip: '点一次座位，再打开选座记录。当前后注册的监听器会覆盖前一个。为每次订阅保存独立条目，通知时遍历一份快照。',
+  },
+  {
+    en: 'Command', file: 'command',
+    goal: '支持连续撤销与重做。清空多个座位也只算一次操作。',
+    tip: '尝试维护两个栈。命令已经知道如何执行和撤销，历史管理器只需确定该取出哪条命令、放回哪里。',
+  },
+  {
+    en: 'State', file: 'state',
+    goal: '将座位文案和点击行为交给状态对象。锁座后，已选席应提示“已锁定”。',
+    tip: '让上下文把 label 和 click(full) 委托给当前对象。切换状态只更换对象，新增状态不需要修改点击处理函数。',
+  },
+  {
+    en: 'FSM', file: 'fsm',
+    goal: '补齐确认出票和超时解锁，阻止跳步出票与无效数量的锁座。',
+    tip: '先写出 README 中的状态迁移表。用当前状态和事件查找下一状态，单独判断数量条件。锁座后可点击“模拟超时”。',
+  },
+];
+
+let notice;
+function toast(text) {
+  clearTimeout(notice);
+  $('#toast').textContent = text;
+  $('#toast').hidden = false;
+  notice = setTimeout(() => { $('#toast').hidden = true; }, 3500);
+}
+
+function showDialog(title) {
+  $('#dialog-title').textContent = title;
+  $('#content').replaceChildren();
+  $('#dialog').showModal();
+  return $('#content');
+}
+
+$('#close').onclick = () => $('#dialog').close();
+$('#help').onclick = () => {
+  showDialog('练习指南').innerHTML = `
+    <p><strong>1　先操作</strong><br>试着选择双人票，看看当前计价规则缺少什么。初始已选 D5、D6 两座，每人 48 元。</p>
+    <p><strong>2　改一处代码</strong><br>用编辑器打开 <code>practice/01-strategy.js</code>，按 TODO 完成策略。详细契约见项目 README。六关可以单独练习。</p>
+    <p><strong>3　保存、刷新、验证</strong><br>刷新页面，点击“验证本关”，也可以在项目目录运行 <code>node check.js 1</code>。未通过的用例会显示实际结果。</p>
+    <p>“重置场景”只重建模拟订单。练习进度根据当前源码的验收结果计算。</p>`;
+};
+
+function resultsFor(group) {
+  const box = document.createElement('div');
+  box.className = 'results';
+  for (const result of group.results) {
+    const line = document.createElement('div');
+    line.className = 'case' + (result.ok ? ' ok' : '');
+    line.textContent = (result.ok ? '✓ ' : '○ ') + result.name;
+    if (!result.ok) {
+      const error = document.createElement('small');
+      error.textContent = result.message;
+      line.append(error);
+    }
+    box.append(line);
+  }
+  return box;
+}
+
+let checks = runChecks(patterns);
+function progress() {
+  let passed = 0;
+  checks.forEach((group, index) => {
+    const badge = $('#task-' + index + ' .num');
+    const done = group.results.every(result => result.ok);
+    if (done) passed++;
+    badge.classList.toggle('pass', done);
+    badge.innerHTML = done ? icon('check') : '0' + (index + 1);
+    badge.setAttribute('aria-label', `第 ${index + 1} 关，${done ? '已通过' : '待完成'}`);
+  });
+  $('#progress').textContent = `${passed} / ${tasks.length} 已完成`;
+}
+
+tasks.forEach((task, index) => {
+  const item = document.createElement('details');
+  item.name = 'task';
+  item.id = 'task-' + index;
+  item.open = index === 0;
+  item.innerHTML = `
+    <summary><span class="num"></span><strong>${checks[index].name}</strong><small>${task.en}</small>${icon('down')}</summary>
+    <div class="body">
+      <p>${task.goal}</p>
+      <div class="path">${icon('code')}<code>practice/0${index + 1}-${task.file}.js</code></div>
+      <div class="actions">
+        <button class="primary">${icon('play')}验证本关</button>
+        <button class="hint" aria-expanded="false">${icon('bulb')}提示</button>
+      </div>
+      <p class="tip" hidden>${task.tip}</p>
+      <div class="feedback" aria-live="polite"></div>
+    </div>`;
+  const hint = item.querySelector('.hint');
+  const tip = item.querySelector('.tip');
+  hint.onclick = () => {
+    tip.hidden = !tip.hidden;
+    hint.setAttribute('aria-expanded', String(!tip.hidden));
+  };
+  item.querySelector('.primary').onclick = () => {
+    checks[index] = runChecks(patterns, index + 1)[index];
+    item.querySelector('.feedback').replaceChildren(resultsFor(checks[index]));
+    progress();
+  };
+  $('#list').append(item);
+});
+progress();
+
+$('#verify-all').onclick = () => {
+  checks = runChecks(patterns);
+  progress();
+  const content = showDialog('全部验收 · ' + $('#progress').textContent);
+  for (const group of checks) {
+    const title = document.createElement('h3');
+    title.textContent = group.name;
+    content.append(title, resultsFor(group));
+  }
+};
+
+let theater;
+let records;
+let changes;
+function load(source) {
+  theater = createTheater(patterns, source);
+  records = [];
+  changes = 0;
+  // 第 3 关：两个独立订阅者。起步版只有后一个会收到通知。
+  theater.subscribe(() => { $('#counter').textContent = `变更 ${++changes} 次`; });
+  theater.subscribe(ids => records.push(ids.join('、') || '已清空'));
+  $('#counter').textContent = '变更 0 次';
+  $('#source').value = source;
+  $('#price').textContent = money(theater.seats[0].price) + ' / 座';
+  buildSeats();
+  render();
+}
+
+function buildSeats() {
+  const grid = $('#seats');
+  grid.replaceChildren();
+  function rowLabel(text) {
+    const label = document.createElement('span');
+    label.className = 'row';
+    label.textContent = text;
+    grid.append(label);
+  }
+  for (const { id } of theater.seats) {
+    const number = Number(id.slice(1));
+    if (number === 1) rowLabel(id[0]);
+    if (number === 4 || number === 8) rowLabel('');
+    const seat = document.createElement('button');
+    seat.dataset.id = id;
+    seat.onclick = () => {
+      const intent = theater.click(id);
+      const reasons = {
+        full: '每次最多选择 4 个座位', sold: '该座位已售',
+        locked: '该座位已锁定', disabled: '当前座位不可操作',
+      };
+      if (reasons[intent]) toast(reasons[intent]);
+      render();
+    };
+    grid.append(seat);
+    if (number === 10) rowLabel(id[0]);
+  }
+}
+
+function render() {
+  const { selected, phase } = theater;
+  const editable = phase === 'selecting';
+  const locked = phase === 'locked';
+  const buttons = $('#seats').querySelectorAll('button');
+  theater.seats.forEach(({ id, sold, price }, i) => {
+    const seat = buttons[i];
+    const picked = selected.includes(id);
+    seat.className = 'chair' + (picked ? ' picked' : sold ? ' sold' : '');
+    seat.title = `${id} · ${theater.label(id)} · ${money(price)}`;
+    seat.setAttribute('aria-label', seat.title);
+    seat.setAttribute('aria-pressed', String(picked));
+    seat.setAttribute('aria-disabled', String(!editable || sold));
+    if (picked) seat.innerHTML = icon(editable ? 'check' : 'lock');
+    else if (sold) seat.innerHTML = icon('x');
+    else seat.textContent = id.slice(1);
+  });
+  $('#count').innerHTML = `已选 <strong>${selected.length}</strong> / 4`;
+  $('#chips').replaceChildren();
+  for (const id of selected) {
+    const chip = document.createElement('button');
+    chip.textContent = id;
+    chip.disabled = !editable;
+    if (editable) {
+      chip.insertAdjacentHTML('beforeend', icon('x'));
+      chip.setAttribute('aria-label', '取消 ' + id);
+      chip.onclick = () => { theater.click(id); render(); };
+    }
+    $('#chips').append(chip);
+  }
+  $('#source').disabled = $('#plan').disabled = !editable;
+  $('#plan').value = theater.plan;
+  $('#total').textContent = money(theater.total);
+  $('#clear').disabled = !editable || !selected.length;
+  $('#undo').disabled = !theater.canUndo;
+  $('#redo').disabled = !theater.canRedo;
+  $('[data-event="LOCK"]').hidden = !editable;
+  $('[data-event="LOCK"]').disabled = !selected.length;
+  $('#lock-info').hidden = editable;
+  $('#phase').textContent = locked ? '座位已锁定' : '模拟出票成功';
+  for (const event of ['CONFIRM', 'RELEASE', 'TIMEOUT']) {
+    $(`[data-event="${event}"]`).hidden = !locked;
+  }
+  $('#again').hidden = phase !== 'confirmed';
+}
+
+$('#activity').onclick = () => {
+  const content = showDialog('选座记录 · ' + $('#counter').textContent);
+  content.textContent = '第 3 关中，计数和记录应同时更新。每行显示变更后的已选座位。';
+  if (!records.length) content.append('暂时没有变更。');
+  records.forEach((text, i) => {
+    const row = document.createElement('div');
+    row.textContent = `${i + 1}.　${text}`;
+    content.append(row);
+  });
+};
+
+for (const action of ['undo', 'redo', 'clear']) {
+  $('#' + action).onclick = () => { theater[action](); render(); };
+}
+document.querySelectorAll('[data-event]').forEach(button => {
+  button.onclick = () => {
+    const previous = theater.phase;
+    if (theater.send(button.dataset.event) === previous) toast('第 6 关 · 请补齐此状态迁移');
+    render();
+  };
+});
+$('#source').onchange = event => {
+  const source = event.target.value;
+  try {
+    load(source);
+    toast('已切换票源，重新开始选座');
+  } catch (error) {
+    event.target.value = source === 'local' ? 'partner' : 'local';
+    toast('第 2 关 · ' + error.message);
+  }
+};
+$('#plan').onchange = event => {
+  try { theater.setPlan(event.target.value); }
+  catch (error) { toast('第 1 关 · ' + error.message); }
+  render();
+};
+$('#reset').onclick = () => { load('local'); toast('已恢复初始场景'); };
+$('#again').onclick = () => load($('#source').value);
+load('local');

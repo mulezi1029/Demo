@@ -1,0 +1,208 @@
+// 页面和命令行共用的行为验收。每条用例重建对象，各关互不依赖。
+function runChecks(api, only) {
+  const groups = [];
+  let current;
+  function group(name, run) {
+    current = { name, results: [] };
+    groups.push(current);
+    if (!only || groups.length === only) run();
+  }
+  function test(name, fn) {
+    try {
+      fn();
+      current.results.push({ name, ok: true });
+    } catch (error) {
+      current.results.push({ name, ok: false, message: String(error.message || error) });
+    }
+  }
+  function equal(actual, expected) {
+    if (Array.isArray(expected)) {
+      if (Array.isArray(actual) && actual.length === expected.length) {
+        expected.forEach((item, index) => equal(actual[index], item));
+        return;
+      }
+    } else if (Object.is(actual, expected)) return;
+    throw new Error(`期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+  }
+  function rejects(fn) {
+    try { fn(); } catch (error) {
+      if (error instanceof RangeError) return;
+      throw error;
+    }
+    throw new Error('预期抛出 RangeError');
+  }
+
+  group('策略模式', () => {
+    test('原价、会员八折和未知票种', () => {
+      const quote = api.createPricing();
+      equal(quote('standard', [4800, 4250]), 9050);
+      equal(quote('member', [101, 102]), 162);
+      rejects(() => quote('missing', [4800]));
+    });
+    test('双人票每两张减 12 元，奇数张留一张原价', () => {
+      const quote = api.createPricing();
+      for (const [count, price] of [0, 4800, 8400, 13200, 16800].entries()) {
+        equal(quote('pair', Array(count).fill(4800)), price);
+      }
+      equal(quote('pair', [100, 100]), 0);
+    });
+    test('调用方可注入新的计价规则', () => {
+      const quote = api.createPricing({ festival: prices => prices.length * 2000 });
+      equal(quote('festival', [4250, 4800]), 4000);
+    });
+  });
+
+  group('适配器模式', () => {
+    test('保留本地票源，拒绝未知来源', () => {
+      const local = [{ id: 'A1', price: 1200, sold: false }];
+      equal(api.adaptSeats('local', local)[0].id, 'A1');
+      rejects(() => api.adaptSeats('other', []));
+    });
+    test('多排展平、座号去零、元转分、映射售出状态', () => {
+      const input = [
+        { line: 'A', seats: [
+          { number: '01', yuan: '48.50', status: 'OPEN' },
+          { number: '10', yuan: '19.99', status: 'TAKEN' },
+        ] },
+        { line: 'B', seats: [{ number: '02', yuan: '0.29', status: 'OPEN' }] },
+      ];
+      const before = JSON.stringify(input);
+      const seats = api.adaptSeats('partner', input);
+      equal(seats.map(s => [s.id, s.price, s.sold]), [
+        ['A1', 4850, false], ['A10', 1999, true], ['B2', 29, false],
+      ]);
+      equal(JSON.stringify(input), before);
+      equal(api.adaptSeats('partner', []), []);
+    });
+    test('未知库存状态抛出 RangeError', () => {
+      rejects(() => api.adaptSeats('partner', [
+        { line: 'C', seats: [{ number: '01', yuan: '48', status: 'UNKNOWN' }] },
+      ]));
+    });
+  });
+
+  group('观察者模式', () => {
+    test('两个订阅者按注册顺序收到同一批座号', () => {
+      const bus = api.createEvents();
+      const seen = [];
+      bus.subscribe(ids => seen.push('A:' + ids.join(',')));
+      bus.subscribe(ids => seen.push('B:' + ids.join(',')));
+      bus.emit(['A2', 'A3']);
+      equal(seen, ['A:A2,A3', 'B:A2,A3']);
+    });
+    test('同一个函数可以独立订阅两次，重复取消无副作用', () => {
+      const bus = api.createEvents();
+      let calls = 0;
+      const watch = () => calls++;
+      const stop = bus.subscribe(watch);
+      const other = bus.subscribe(watch);
+      bus.emit([]);
+      stop();
+      stop();
+      bus.emit([]);
+      other();
+      bus.emit([]);
+      equal(calls, 3);
+    });
+    test('通知中取消订阅，从下一次生效', () => {
+      const bus = api.createEvents();
+      const seen = [];
+      bus.subscribe(() => { seen.push('A'); stop(); });
+      const stop = bus.subscribe(() => seen.push('B'));
+      bus.emit([]);
+      bus.emit([]);
+      equal(seen, ['A', 'B', 'A']);
+    });
+  });
+
+  group('命令模式', () => {
+    function setup() {
+      const history = api.createHistory();
+      let value = 1;
+      return {
+        history, value: () => value,
+        run(n) { history.execute({ execute() { value += n; }, undo() { value -= n; } }); },
+      };
+    }
+    test('空历史安全，多步撤销按后进先出执行', () => {
+      const { history, run, value } = setup();
+      history.undo();
+      history.redo();
+      run(2);
+      run(5);
+      equal([value(), history.canUndo, history.canRedo], [8, true, false]);
+      history.undo();
+      equal(value(), 3);
+      history.undo();
+      equal([value(), history.canUndo, history.canRedo], [1, false, true]);
+    });
+    test('多步重做还原结果', () => {
+      const { history, run, value } = setup();
+      run(5);
+      run(3);
+      history.undo();
+      history.undo();
+      history.redo();
+      equal(value(), 6);
+      history.redo();
+      equal([value(), history.canRedo], [9, false]);
+    });
+    test('撤销后新建命令将丢弃旧分支', () => {
+      const { history, run, value } = setup();
+      run(7);
+      history.undo();
+      run(3);
+      history.redo();
+      equal([value(), history.canRedo], [4, false]);
+    });
+  });
+
+  group('状态模式', () => {
+    test('可选席检查上限，满额时仍可取消，已售不可选', () => {
+      const seat = api.createSeat('available');
+      equal([seat.label, seat.click(false), seat.click(true)], ['可选', 'select', 'full']);
+      seat.setState('selected');
+      equal([seat.label, seat.click(true)], ['已选', 'remove']);
+      seat.setState('sold');
+      equal([seat.label, seat.click(false)], ['已售', 'sold']);
+    });
+    test('锁座时切换标签和点击行为，解锁后恢复', () => {
+      const seat = api.createSeat('selected');
+      seat.setState('locked');
+      equal([seat.label, seat.click(false)], ['已锁定', 'locked']);
+      seat.setState('selected');
+      equal(seat.click(false), 'remove');
+    });
+    test('新增状态对象可以接管标签和点击行为', () => {
+      const seat = api.createSeat('available', {
+        balcony: { label: '楼座', click: full => full ? 'full' : 'balcony' },
+      });
+      seat.setState('balcony');
+      equal([seat.label, seat.click(false), seat.click(true)], ['楼座', 'balcony', 'full']);
+    });
+  });
+
+  group('有限状态机', () => {
+    const step = api.transition;
+    test('只有 1 至 4 张的整数订单才能锁座', () => {
+      for (const count of [0, -1, 1.5, 5, '2']) equal(step('selecting', 'LOCK', count), 'selecting');
+      for (const count of [1, 2, 3, 4]) equal(step('selecting', 'LOCK', count), 'locked');
+    });
+    test('锁定后可以解锁、超时或确认出票', () => {
+      equal(step('locked', 'RELEASE', 2), 'selecting');
+      equal(step('locked', 'TIMEOUT', 2), 'selecting');
+      equal(step('locked', 'CONFIRM', 2), 'confirmed');
+    });
+    test('禁止跳步，拒绝未知事件，出票后不能回退', () => {
+      for (const event of ['LOCK', 'RELEASE', 'TIMEOUT', 'CONFIRM', 'OTHER']) {
+        equal(step('confirmed', event, 2), 'confirmed');
+        if (event !== 'LOCK') equal(step('selecting', event, 2), 'selecting');
+      }
+      equal(step('locked', 'LOCK', 2), 'locked');
+      equal(step('locked', 'OTHER', 2), 'locked');
+    });
+  });
+  return groups;
+}
+
+if (typeof module !== 'undefined') module.exports = runChecks;

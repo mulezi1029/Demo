@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pattern Lab · 影院选座练习</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="currentColor"/>
+          <g fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 12-6 6 6 6m12-12 6 6-6 6m-4-15-4 18"/>
+          </g>
+        </svg>
+        Pattern Lab
+        <span>设计模式练习场</span>
+      </div>
+      <nav aria-label="工具">
+        <button id="reset"><i data-icon="reset"></i>重置场景</button>
+        <button id="help"><i data-icon="book"></i>练习指南</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="card theater" aria-label="模拟影院选座">
+      <div class="poster">
+        <div><i data-icon="film"></i>星河影院<span> / </span> 1 号厅</div>
+        <h1>星海漫游</h1>
+        <div>周六 19:30 <b>·</b> 2D 原版 <b>·</b> 120 分钟</div>
+      </div>
+      <div class="toolbar">
+        <div class="source">
+          <label class="select">
+            <i data-icon="database"></i>
+            <select id="source" aria-label="票源">
+              <option value="local">自营票源</option>
+              <option value="partner">合作票源</option>
+            </select>
+            <i data-icon="down"></i>
+          </label>
+          <span id="price"></span>
+        </div>
+        <div class="history">
+          <button id="undo" aria-label="撤销" title="撤销"><i data-icon="undo"></i><span>撤销</span></button>
+          <button id="redo" aria-label="重做" title="重做"><i data-icon="redo"></i><span>重做</span></button>
+        </div>
+      </div>
+      <div class="hall">
+        <div class="screen">
+          <svg viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="wash" x2="0" y2="1">
+                <stop stop-color="#d9d5ff"/><stop offset="1" stop-color="#fafaff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M4 15Q210 -10 416 15L388 42H32Z" fill="url(#wash)"/>
+            <path d="M4 15Q210 -10 416 15" stroke="#a59cf8" fill="none" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span>银幕中央</span>
+        </div>
+        <div id="seats" role="group" aria-label="选择座位，每次最多四座"></div>
+        <div class="legend">
+          <span><i class="chair"></i>可选</span>
+          <span><i class="chair picked"></i>已选</span>
+          <span><i class="chair sold"></i>已售</span>
+        </div>
+      </div>
+      <div class="order">
+        <div class="selection">
+          <span id="count"></span>
+          <div id="chips"></div>
+          <button id="clear">清空</button>
+        </div>
+        <div class="checkout">
+          <label class="select">
+            <select id="plan" aria-label="票种">
+              <option value="standard">标准票</option>
+              <option value="member">会员票</option>
+              <option value="pair">双人票</option>
+            </select>
+            <i data-icon="down"></i>
+          </label>
+          <div class="total" aria-live="polite">合计 <strong id="total"></strong></div>
+          <button class="primary" data-event="LOCK">锁定座位<i data-icon="next"></i></button>
+          <button class="primary" data-event="CONFIRM" hidden>确认出票</button>
+          <button class="primary" id="again" hidden>重新选座</button>
+        </div>
+        <div id="lock-info" hidden>
+          <span id="phase"></span>
+          <button data-event="TIMEOUT">模拟超时</button>
+          <button data-event="RELEASE">解锁</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <section class="card tasks">
+        <div class="task-head">
+          <h2>练习任务</h2><span id="progress"></span>
+          <button id="verify-all"><i data-icon="play"></i>运行全部</button>
+        </div>
+        <div id="list"></div>
+      </section>
+      <button class="card activity" id="activity">
+        <i data-icon="pulse"></i>
+        <span>选座记录</span><small id="counter">变更 0 次</small>
+        <i data-icon="right"></i>
+      </button>
+    </aside>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-bar">
+      <h2 id="dialog-title"></h2>
+      <button id="close" aria-label="关闭"><i data-icon="x"></i></button>
+    </div>
+    <div id="content"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+
+  <script src="practice/01-strategy.js"></script>
+  <script src="practice/02-adapter.js"></script>
+  <script src="practice/03-observer.js"></script>
+  <script src="practice/04-command.js"></script>
+  <script src="practice/05-state.js"></script>
+  <script src="practice/06-fsm.js"></script>
+  <script src="src/patterns.js"></script>
+  <script src="src/theater.js"></script>
+  <script src="tests/cases.js"></script>
+  <script src="src/ui.js"></script>
+</body>
+</html>
