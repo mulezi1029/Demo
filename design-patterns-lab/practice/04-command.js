@@ -2,8 +2,8 @@
 // 选座和清空已经封装成 { execute(), undo() }，见 src/theater.js。
 // TODO 实现历史记录。撤销后执行新命令，要丢弃旧的重做分支。
 function createHistory() {
-  const undoStack = [] // 撤销栈，用于记录后续需要撤销的命令
-  const redoStack = [] // 重做栈，用于记录后续需要重做的命令
+  let undoStack = [] // 撤销栈，用于记录后续需要撤销的命令
+  let redoStack = [] // 重做栈，用于记录后续需要重做的命令
   return {
     // 执行命令
     execute(command) {
@@ -13,7 +13,7 @@ function createHistory() {
         // 执行成功，将命令添加到撤销栈 undoStack 中
         undoStack.push(command);
         // 执行成功，清空重做栈 redoStack，避免重做栈中残留旧的命令
-        redoStack = [];
+        redoStack.length = 0;
       } catch (error) {
         console.error(error);
         return;
@@ -30,7 +30,7 @@ function createHistory() {
         } catch (error) {
           console.error(error);
           // 撤销失败，需要命令重新放入撤销栈中原来位置，以便后续重试
-          undoStack.concat([command]);
+          undoStack = undoStack.concat([command]);
         }
       }
     },
@@ -45,7 +45,7 @@ function createHistory() {
         } catch (error) {
           console.error(error);
           // 重做失败，需要命令重新放入重做栈中原来位置，以便后续重试
-          redoStack.concat([command]);
+          redoStack = redoStack.concat([command]);
         }
       }
     },
