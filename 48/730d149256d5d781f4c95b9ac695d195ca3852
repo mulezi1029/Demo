@@ -1,0 +1,14 @@
+design-patterns-lab/practice/03-observer.js
+  h_3876a1d87f96ce 5,12,15,21,23-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "48730d149256d5d781f4c95b9ac695d195ca3852",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
