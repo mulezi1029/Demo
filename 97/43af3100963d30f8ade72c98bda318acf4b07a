@@ -1,0 +1,14 @@
+design-patterns-lab/practice/02-adapter.js
+  h_3876a1d87f96ce 41-42,45,47,50-51,53,60,67,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "9743af3100963d30f8ade72c98bda318acf4b07a",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
