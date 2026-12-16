@@ -39,7 +39,7 @@ const tasks = [
   {
     en: 'Observer', file: 'observer',
     goal: '让变更计数和选座记录同时收到通知，并支持独立取消订阅。',
-    tip: '点一次座位，再打开选座记录。当前后注册的监听器会覆盖前一个。为每次订阅保存独立条目，通知时遍历一份快照。',
+    tip: '点一次座位，再打开选座记录。起步版中后注册的监听器会覆盖前一个。为每次订阅保存独立条目，通知时遍历一份快照。',
   },
   {
     en: 'Command', file: 'command',
@@ -75,10 +75,12 @@ function showDialog(title) {
 
 $('#close').onclick = () => $('#dialog').close();
 $('#help').onclick = () => {
+  const current = tasks.findIndex((_, i) => $('#task-' + i).open);
+  const number = (current < 0 ? firstPending : current) + 1;
   showDialog('练习指南').innerHTML = `
-    <p><strong>1　先操作</strong><br>试着选择双人票，看看当前计价规则缺少什么。初始已选 D5、D6 两座，每人 48 元。</p>
-    <p><strong>2　改一处代码</strong><br>用编辑器打开 <code>practice/01-strategy.js</code>，按 TODO 完成策略。详细契约见项目 README。六关可以单独练习。</p>
-    <p><strong>3　保存、刷新、验证</strong><br>刷新页面，点击“验证本关”，也可以在项目目录运行 <code>node check.js 1</code>。未通过的用例会显示实际结果。</p>
+    <p><strong>1　先看操作图解</strong><br>打开<a href="pattern-lab-guide.html#${number}" target="_blank" rel="noopener">第 ${number} 关图解 ↗</a>，跟着橙框找到操作位置，对比起步版和完成后的画面。</p>
+    <p><strong>2　回到选座页试一次</strong><br>点「重置场景」，确认已选 D5、D6，合计 ¥96。按图解操作，观察哪些地方与预期不同。</p>
+    <p><strong>3　改代码并验证</strong><br>修改本关标出的 <code>practice/</code> 文件，保存并刷新页面，再点「验证本关」。也可以在项目目录运行 <code>node check.js ${number}</code>。</p>
     <p>“重置场景”只重建模拟订单。练习进度根据当前源码的验收结果计算。</p>`;
 };
 
@@ -113,11 +115,12 @@ function progress() {
   $('#progress').textContent = `${passed} / ${tasks.length} 已完成`;
 }
 
+const firstPending = Math.max(0, checks.findIndex(group => group.results.some(result => !result.ok)));
 tasks.forEach((task, index) => {
   const item = document.createElement('details');
   item.name = 'task';
   item.id = 'task-' + index;
-  item.open = index === 0;
+  item.open = index === firstPending;
   item.innerHTML = `
     <summary><span class="num"></span><strong>${checks[index].name}</strong><small>${task.en}</small>${icon('down')}</summary>
     <div class="body">
@@ -125,6 +128,7 @@ tasks.forEach((task, index) => {
       <div class="path">${icon('code')}<code>practice/0${index + 1}-${task.file}.js</code></div>
       <div class="actions">
         <button class="primary">${icon('play')}验证本关</button>
+        <a href="pattern-lab-guide.html#${index + 1}" target="_blank" rel="noopener">操作图解 ↗</a>
         <button class="hint" aria-expanded="false">${icon('bulb')}提示</button>
       </div>
       <p class="tip" hidden>${task.tip}</p>

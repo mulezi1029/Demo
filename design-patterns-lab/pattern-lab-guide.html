@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pattern Lab · 六关操作图解</title>
+  <link rel="stylesheet" href="guide/guide.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo" aria-hidden="true">&lt;/&gt;</div>
+      <h1>Pattern Lab · 六关操作图解</h1>
+      <p>每关先点选座页右上角「重置场景」，确认 D5、D6 已选，标准票共 ¥96。</p>
+    </div>
+  </header>
+  <div class="wrap">
+    <nav id="tabs" aria-label="选择关卡"></nav>
+    <main>
+      <article aria-label="操作截图">
+        <div class="switch" id="mode">
+          <button data-view="start">操作位置</button>
+          <button data-view="before">起步版结果</button>
+          <button data-view="after">完成后结果</button>
+          <small>点橙框看操作效果</small>
+        </div>
+        <div id="frame">
+          <img id="scene" alt="">
+          <button id="hot" aria-label="查看完成后的效果"></button>
+        </div>
+        <div class="cap" aria-live="polite"><b id="kind"></b><span id="note"></span></div>
+      </article>
+      <aside>
+        <div class="meta"><span id="chapter"></span><code id="path"></code></div>
+        <h2 id="topic"></h2>
+        <p class="goal" id="goal"></p>
+        <div id="steps" role="group" aria-label="选择步骤"></div>
+        <button class="result" id="before" data-view="before"><b>练习前</b><span></span></button>
+        <button class="result" id="after" data-view="after"><b>完成后</b><span></span></button>
+        <div class="actions">
+          <button id="prev">← 上一步</button>
+          <small id="count"></small>
+          <button id="next">下一步 →</button>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>点橙框或结果卡切换截图。截图中的进度只对应演示时的代码。图解不会修改本地的选座记录或练习进度。</span>
+      <span>回到<a href="index.html">选座页</a>按相同步骤操作。改完代码后保存、刷新，点「验证本关」。验收通过后，关卡编号会变成对勾。</span>
+    </footer>
+  </div>
+  <script src="guide/chapters.js"></script>
+  <script src="guide/guide.js"></script>
+</body>
+</html>
