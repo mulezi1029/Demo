@@ -22,7 +22,7 @@ function createEvents() {
       // 2. 遍历并执行每个订阅者的 fn(ids)
       currentListeners.forEach(l => {
         try {
-          l.fn([...ids]); // 使用扩展运算符复制一份 ids 快照，避免在订阅的回调执行过程中会修改 ids（如某订阅者的回调中会取消自己订阅或者其他人的订阅，导致遍历过程中 ids 发生变化）
+          l.fn([...ids]); // 使用扩展运算符复制一份 ids 快照，避免在订阅的回调执行过程中会修改 ids（如某订阅者的回调中修改了入参 ids 导致遍历过程中 ids 发生变化，从而影响其他订阅者的回调执行）
         } catch (error) {
           console.error(error); // 如果订阅者的回调执行过程中抛出错误，则打印错误信息,但不会影响其他订阅者的回调执行
         }
