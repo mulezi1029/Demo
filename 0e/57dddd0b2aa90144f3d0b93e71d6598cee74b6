@@ -1,0 +1,16 @@
+design-patterns-lab/practice/02-adapter.js
+  h_3876a1d87f96ce 8-13,15-24,26-27,31,34,41,43-50
+design-patterns-lab/practice/01-strategy.js
+  h_3876a1d87f96ce 6-8,10-11,13-14,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "0e57dddd0b2aa90144f3d0b93e71d6598cee74b6",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
