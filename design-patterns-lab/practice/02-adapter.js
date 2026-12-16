@@ -11,6 +11,33 @@ function adaptSeats(source, data) {
   const adapters = {
     local: (data) => data,
     partner: (data) => {
+      // 价格解析：将元转换为分，并校验格式
+      const parseAmount = (amount) => {
+        // 存在性校验
+        if (amount === undefined || amount === null) {
+          throw new RangeError(`座位价格缺失`);
+        }
+        // 类型校验
+        if (typeof amount !== 'number' && typeof amount !== 'string') {
+          throw new RangeError(`座位价格必须是数字或字符串`);
+        }
+        // 格式校验：最多两位小数
+        const value = String(amount);
+        if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+          throw new RangeError(`非法座位价格：${amount}`);
+        }
+        // 元转分：使用字符串拼接而不是乘法，避免避免浮点数乘法误差
+        const [integer, decimal = ''] = value.split('.');
+        const cents = Number(integer + decimal.padEnd(2, '0'));
+
+        // 5. 校验转换结果
+        if (!Number.isSafeInteger(cents)) {
+          throw new RangeError('票价超出安全范围');
+        }
+
+        return cents;
+      };
+
       // 校验座位：
       // 1. 编号必须是合法的正整数、正整数字符串，否则抛出 RangeError
       // 2. 价格必须是合法的数字、数字字符串，否则抛出 RangeError
@@ -26,17 +53,9 @@ function adaptSeats(source, data) {
           throw new RangeError(`非法座位编号：${number}`);
         }
 
-        // 验证价格：
-        // 1. 必须是合法的数字、数字字符串，否则抛出 RangeError
-        // 2. 必须是合法的正整数、正整数字符串，否则抛出 RangeError
+        // 验证金额：必须是合法的数字、数字字符串，否则抛出 RangeError
         const yuan = seat.yuan;
-        if (
-          (typeof yuan === 'string' && !/^\d+(\.\d+)?$/.test(yuan)) ||
-          !Number.isSafeInteger(Number(yuan)) ||
-          Number(yuan) <= 0
-        ) {
-          throw new RangeError(`非法座位价格：${yuan}`);
-        }
+
 
 
         // 再验证状态：必须是 OPEN 或 TAKEN，否则抛出 RangeError
@@ -52,7 +71,7 @@ function adaptSeats(source, data) {
           validateSeat(seat);
           result.push({
             id: `${item.line}${Number(seat.number).toString()}`,
-            price: Math.round(Number(seat.yuan) * 100),
+            price: parseAmount(seat.yuan),
             sold: seat.status === 'TAKEN',
           });
         });
