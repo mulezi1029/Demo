@@ -23,11 +23,11 @@ function createHistory() {
 
     // 撤销
     undo() {
-      const command = this.undoStack.pop();
+      const command = this.undoStack.pop(); // 从撤销栈中取出最后一个命令
       if (command) {
         try {
-          command.undo();
-          this.redoStack.push(command);
+          command.undo(); // 执行撤销命令
+          this.redoStack.push(command); // 将撤销的命令添加到重做栈中，用于后续重做
         } catch (error) {
           console.error(error);
           return;
@@ -37,11 +37,11 @@ function createHistory() {
 
     // 重做
     redo() {
-      const command = this.redoStack.pop();
+      const command = this.redoStack.pop(); // 从重做栈中取出最后一个命令
       if (command) {
         try {
-        command.execute();
-          this.undoStack.push(command);
+        command.execute(); // 执行重做命令
+          this.undoStack.push(command); // 将重做命令添加到撤销栈中，用于后续撤销
         } catch (error) {
           console.error(error);
           return;
@@ -51,12 +51,12 @@ function createHistory() {
 
     // 获取是否可以撤销
     get canUndo() {
-      return this.undoStack.length > 0;
+      return this.undoStack.length > 0; // 如果撤销栈中还有命令，则可以撤销
     },
 
     // 获取是否可以重做
     get canRedo() {
-      return this.redoStack.length > 0;
+      return this.redoStack.length > 0; // 如果重做栈中还有命令，则可以重做
     },
   };
 }
