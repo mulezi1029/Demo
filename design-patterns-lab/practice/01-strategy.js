@@ -2,11 +2,25 @@
 // TODO 把分支改成可替换的计价函数，增加 pair，支持传入新的策略。
 // extra 示例 { staff: prices => 0 }。未知票种仍抛 RangeError。
 function createPricing(extra = {}) {
+  // 计算策略对象，默认支持 standard、member、pair 三种策略，并支持传入额外的策略
+  const strategies = {
+    standard: prices => prices.reduce((total, price) => total + price, 0),
+    member: prices => Math.round(prices.reduce((total, price) => total + price, 0) * 0.8),
+    pair: prices => {
+      const pairCount = Math.floor(prices.length / 2);
+      return Math.max(0, prices.reduce((total, price) => total + price, 0) - pairCount * 1200);
+    },
+    ...extra,
+  };
+
+  // 返回一个计价函数，根据传入的策略和价格计算总价
   return function quote(plan, prices) {
-    const sum = prices.reduce((total, price) => total + price, 0);
-    if (plan === 'standard') return sum;
-    if (plan === 'member') return Math.round(sum * 0.8);
-    throw new RangeError('还没有这个票种的计价规则');
+    // 如果策略不存在，抛出 RangeError
+    if (!strategies[plan]) {
+      throw new RangeError('还没有这个票种的计价规则');
+    }
+    // 根据策略计算总价
+    return strategies[plan](prices);
   };
 }
 
