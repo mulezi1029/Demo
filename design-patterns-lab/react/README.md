@@ -62,10 +62,10 @@ npm run dev
 在 `design-patterns-lab/react/` 目录执行。
 
 ```bash
-npm test                          # 10 项基础测试和 24 项行为验收
-node ../check.js 8                # 单独跑第 8 关
-npx playwright install chromium   # 首次运行浏览器测试时安装
-npm run test:e2e                  # 构建后检查八关跟练、订阅、弹窗与离线版
+npm test                          # 检查共享订单的 10 项回归测试和八关的 24 个行为用例
+node ../check.js 8                # 仅验收异步责任链，检查请求顺序和失败重试
+npx playwright install chromium   # 首次运行页面测试前准备 Chromium 浏览器
+npm run test:e2e                  # 构建离线页后，检查跟练、订阅、弹窗和手机离线操作
 ```
 
 第 8 关起步时有 3 项行为验收待完成，`npm test` 会返回退出码 1。浏览器测试覆盖起步版和完成版的交互，会自行启动本地测试服务，使用端口 4173。如已安装 Chromium，可用环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定可执行文件路径。

@@ -4,7 +4,7 @@ const chapters = require('../../guide/chapters');
 const runChecks = require('../../tests/cases');
 const patterns = require('../../src/patterns');
 
-// 前七关应始终通过。根据第 8 关的独立验收结果，选择起步版或完成版的预期请求数。
+// 前七关固定要求通过。先独立验收第 8 关，再按结果检查页面进度、拦截位置和实际发出的请求数。
 let passed, complete, progress;
 test.beforeAll(async () => {
   const group = (await runChecks(patterns, 8))[7];
@@ -58,7 +58,7 @@ test('满额可取消，换票源和重置后订阅不重复', async ({ page }) 
   await expect(page.locator('.log li')).toHaveText(['D5、D6、A1']);
 });
 
-// 只操作跟练标记的控件。用各步的业务结果检查标记、顺序和交互。
+// 每行对应一关，各列是操作橙框所指控件后的预期总价。这样也能发现步骤和控件的对应关系出错。
 const expectedTotals = [
   ['84', '132', '168'],
   ['85', '85'],
@@ -73,7 +73,7 @@ const expectedTotals = [
 async function checkPreflight(page, step, remote) {
   await expect(page.locator('#counter')).toHaveText('变更 0 次');
   await expect(page.locator('#chips button')).toHaveText(['D5', 'D6']);
-  // 步骤索引从 0 开始。偶数步修改条件，旧报告应消失，奇数步点击锁座并检查报告。
+  // 从索引 0 开始，每两步检查一轮。先改异常条件并清掉旧报告，再尝试锁座并核对新的执行记录。
   if (step % 2 === 0) {
     await expect(page.locator('.check-report')).toBeEmpty();
     await expect(page.locator('.fault-list :checked')).toHaveCount(3 - step / 2);
@@ -110,7 +110,7 @@ chapters.forEach(({ name, steps }, i) => {
       if (step === 0 && i < 2) {
         await spot.locator('select').selectOption(i === 0 ? 'pair' : 'partner');
       } else {
-        // 已售或已锁定的座位仍可点击查看原因。
+        // 已售和锁定座位带有 aria-disabled，仍需触发点击才能检查原因提示。
         await spot.click({ force: await spot.getAttribute('aria-disabled') === 'true' });
       }
       await expect(page.locator('#total')).toHaveText('¥' + expectedTotals[i][step]);
@@ -135,7 +135,7 @@ chapters.forEach(({ name, steps }, i) => {
 });
 
 test('等待接口时禁止重复提交，重置后旧响应不改变新订单', async ({ page }) => {
-  // 暂停浏览器时钟，在模拟响应返回前重置。推进时间后检查旧回调是否覆盖了新订单。
+  // 冻结时间让请求保持等待，重置后给新单换成会员票。再推进时钟，验证旧响应无法改写新单金额和报告。
   await page.clock.install({ time: new Date('2026-01-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T10:05:00Z'));
   await page.locator('#async-lock').click();

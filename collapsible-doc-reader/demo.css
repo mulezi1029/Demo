@@ -1,6 +1,4 @@
-/* ==========================================================================
-   Demo 页面骨架：顶栏 + 左侧目录 + 正文
-   ========================================================================== */
+/* 示例页在这里设置主题、顶栏、侧栏和正文排版。折叠动画与目录交互样式由 reader.css 提供。 */
 
 :root {
   --bg: #ffffff;
@@ -51,7 +49,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- 顶栏 ---------- */
+/* 顶栏吸附在视口上沿。进度条和侧栏共用 --header-h 计算各自的起点。 */
 
 .app-header {
   position: sticky;
@@ -143,7 +141,7 @@ body {
   background: var(--hover);
 }
 
-/* ---------- 阅读进度 ---------- */
+/* demo.js 根据滚动比例更新内层宽度，外层始终紧贴顶栏下沿。 */
 
 .reading-progress {
   position: sticky;
@@ -161,15 +159,14 @@ body {
   transition: width 0.1s linear;
 }
 
-/* ---------- 主体布局 ---------- */
+/* 宽屏左侧为定宽目录，右侧正文占用剩余空间。minmax 允许正文列随窗口缩窄。 */
 
 .app-body {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
 }
 
-/* 目录收起后侧栏 display: none，正文会落到第一列，
-   所以此时必须把网格收成单列，否则正文被塞进宽度为 0 的列里 */
+/* 隐藏侧栏后，正文会成为网格的第一个元素。同步切成单列，避免正文落入原先的目录列。 */
 body.rf-toc-hidden .app-body {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -207,7 +204,7 @@ body.rf-toc-hidden .app-sidebar {
   padding: 40px 40px 120px;
 }
 
-/* ---------- 正文排版 ---------- */
+/* 限制正文行宽并居中，标题间距体现章节层级。折叠后这些标题仍保留在阅读区。 */
 
 .doc {
   max-width: 760px;
@@ -344,7 +341,7 @@ body.rf-toc-hidden .app-sidebar {
   font-size: 12px;
 }
 
-/* ---------- 窄屏：目录变抽屉 ---------- */
+/* 窄屏目录改为覆盖正文的抽屉。断点与 demo.js 的 matchMedia 对应，收起时将抽屉移出视口。 */
 
 @media (max-width: 880px) {
   .app-body {

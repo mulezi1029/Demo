@@ -20,7 +20,7 @@ function markActive(id, index) {
   });
 }
 
-// 选座页通过 #8 这样的地址片段直达关卡，内部数组从 0 开始。无有效编号时默认打开命令模式。
+// 从选座页点进来的 #8 对应 chapters[7]。地址缺少有效关卡号时，默认展示第 4 关的撤销示例。
 function loadChapter() {
   const number = Number(location.hash.slice(1));
   chapterIndex = Number.isInteger(number) && chapters[number - 1] ? number - 1 : 3;
@@ -47,7 +47,7 @@ function showStep(index) {
   $('before').querySelector('span').textContent = step.before;
   $('after').querySelector('span').textContent = step.after;
   $('hot').setAttribute('aria-label', step.action + '，查看完成后效果');
-  // 位置和尺寸都相对截图计算，四周再留出一点可点击的空间，缩放页面后橙框仍对齐控件。
+  // rect 使用截图百分比。左上角各向外移动一点，宽高增加双倍的留白，让小控件也容易点中。
   const [x, y, w, h] = step.rect;
   Object.assign($('hot').style, {
     left: (x - .62) + '%', top: (y - .88) + '%',
@@ -56,14 +56,14 @@ function showStep(index) {
   showView('start');
 }
 
-// 只切换本地截图与说明。点击橙框不会向选座页发送操作，也不会改变验收进度。
+// showView 只切换本地图片、说明和橙框。点击橙框查看的是完成后截图，选座页的订单和验收进度保持原样。
 function showView(mode) {
   const { steps, name } = chapters[chapterIndex];
   const step = steps[stepIndex];
   let image = step.images[mode];
   let note = mode === 'start' ? step.action + '。图中用完成版标出位置。' : step[mode];
 
-  // 起步版无法执行后续步骤时，沿用最后能到达的画面。
+  // 有些步骤依赖尚未实现的操作。缺少 before 截图时，向前找最近一张可用的起步版画面。
   if (mode === 'before' && !image) {
     image = steps.slice(0, stepIndex).reverse().find(s => s.images.before).images.before;
     note = '这一步在起步版中不可用，图中保留最后可用的画面。';

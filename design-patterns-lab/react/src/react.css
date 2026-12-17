@@ -1,4 +1,4 @@
-/* 沿用原版选座页的排版、海报与断点，补充 React 版的控件和跟练布局。 */
+/* 影院主体使用共享的 style.css。这里补充 React 组件的图标、练习导航和响应式布局。 */
 .lucide { width: 17px; height: 17px; flex-shrink: 0; stroke-width: 1.85; }
 .brand-icon, .edition, #phase, .walk-head, .walk-meta, .walk-nav {
   display: flex;
@@ -54,7 +54,7 @@
 dialog { box-shadow: 0 18px 68px #10112f33; }
 #toast { z-index: 2; text-align: center; }
 
-/* 跟练直接标记真实控件，手机和桌面端都无需按截图坐标定位。 */
+/* App 选出当前目标，组件用 data-spot 标记它。橙框跟随控件布局，换行或缩放后仍能对齐。 */
 [data-spot="true"] {
   outline: 2px solid #eb790e;
   outline-offset: 4px;
@@ -95,7 +95,7 @@ dialog { box-shadow: 0 18px 68px #10112f33; }
   .actions button { gap: 5px; }
 }
 @media (max-width: 850px) {
-  /* 让跟练说明和选座区进入同一个网格，小屏时可以把当前操作提示排在座位图上方。 */
+  /* display: contents 让侧栏子项直接参与外层网格布局，跟练说明就能单独移到座位图上方。 */
   .guiding aside { display: contents; }
   .guiding .walkthrough { order: -1; }
   .guiding .activity { margin-top: 0; }

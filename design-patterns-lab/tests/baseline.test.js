@@ -1,4 +1,4 @@
-// node --test 验证各关接入同一张订单后的行为，单个模式的契约见 tests/cases.js。
+// 运行 node --test 检查各模块在同一张订单中如何配合。若要单独定位某一关的行为，参见 tests/cases.js。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const patterns = require('../src/patterns');
@@ -37,7 +37,7 @@ test('清空后不能锁座，不同实例互不影响', () => {
 });
 
 test('预检拦截不触发 FSM，也不改变选座、票种、历史和通知', () => {
-  // 包装真实的 transition 并记录事件，可以区分「未进入状态机」和「状态机返回原阶段」。
+  // 只看 phase 无法确认预检是否阻止了 LOCK。保留真实的状态转换，同时记录传入的事件来验证调用顺序。
   const events = [];
   const app = createTheater({
     ...patterns,
@@ -73,7 +73,7 @@ test('预检拦截不触发 FSM，也不改变选座、票种、历史和通知'
 });
 
 test('预检面板根据实际调用区分未执行和通过，改选后清空结果', () => {
-  // 只调用第一条规则，单独检验订单有没有给余下两条错误地标记为通过。
+  // 只让登录规则有机会执行。报告应把场次和座位标为“未执行”，避免把没有记录误解成检查通过。
   const app = createTheater({ ...patterns, createChain: handlers => request => handlers[0](request) });
   app.setFault('login', true);
   app.send('LOCK');
@@ -93,7 +93,7 @@ test('检查链漏写返回值时提示第 7 关，订单保持可编辑', () =>
 });
 
 test('异步预检期间阻止重复锁座和改单，全部通过后才进入 FSM', async () => {
-  // 用 respond 手动控制响应，稳定地在请求尚未返回时尝试改单，无需依赖真实等待时间。
+  // 把 wait 替换为手动完成的 Promise。在调用 respond 之前，所有操作都确定发生在请求等待期间。
   let respond;
   const pending = new Promise(resolve => { respond = resolve; });
   const calls = [];
@@ -160,6 +160,7 @@ test('锁定时无法改变座位、历史或票价，解锁后可以继续', ()
 test('只在实际变化时通知，外部修改快照不影响选座', () => {
   const app = createTheater(patterns);
   const seen = [];
+  // 回调和调用者分别修改拿到的数组。后面再读座位数和总价，验证这两条路径都没有改动订单。
   const stop = app.subscribe(ids => { seen.push(ids.join(',')); ids.pop(); });
   app.click('A3');
   app.click('A1');

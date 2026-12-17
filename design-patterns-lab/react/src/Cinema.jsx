@@ -6,7 +6,7 @@ import {
 
 const money = cents => '¥' + (cents / 100).toFixed(2).replace(/\.00$/, '');
 
-// 切换票源会新建订单。撤销与重做按钮读取订单的 canUndo、canRedo，包含历史和编辑权限两项判断。
+// 换票源会重建订单。撤销、重做能否点击由订单统一判断，工具栏只读 canUndo 和 canRedo。
 function Toolbar({ order, target }) {
   return (
     <div className="toolbar">
@@ -32,7 +32,8 @@ function Toolbar({ order, target }) {
   );
 }
 
-// 第 5 关的 label 用作座位提示。点击时只传座号，具体行为由当前座位状态决定。
+// SeatMap 用快照中的 label 显示提示，点击时只把 id 交给 order.click。
+// 同一个 D5 在选座时可取消，锁座后只显示原因。两种情况共用一个点击回调。
 function SeatMap({ order, target }) {
   const editable = order.phase === 'selecting';
   return (
@@ -51,7 +52,7 @@ function SeatMap({ order, target }) {
       </div>
       <div id="seats" role="group" aria-label="选择座位，每次最多四座">
         {order.seats.map(({ id, label, picked, sold, price }) => {
-          // 每排两端各有一个排号。第 4、8 座前插入过道，与共用样式里 #seats 的列对应。
+          // 两个排号和过道都是网格项。在第 4、8 座前各留一格，与 style.css 的 3、4、3 分组对应。
           const row = id[0];
           const number = Number(id.slice(1));
           const title = `${id} · ${label} · ${money(price)}`;
@@ -78,7 +79,8 @@ function SeatMap({ order, target }) {
   );
 }
 
-// 第 1 关提供票价，第 6 关决定可用的订单操作。确认出票后通过 reset 开启一张新订单。
+// Checkout 显示策略算出的总价，按 phase 切换锁座、出票和重新选座按钮。
+// 出票是这张订单的终点，因此“重新选座”保留票源并调用 reset 创建新单。
 function Checkout({ order, target }) {
   const { selected, phase } = order;
   const editable = phase === 'selecting';
@@ -137,8 +139,8 @@ function Checkout({ order, target }) {
   );
 }
 
-// lockChecks 是可勾选的模拟条件，lockReport 是实际执行记录。
-// 第 7 关由上方「锁定座位」触发，第 8 关单独调用 lockAsync，还会显示已发请求数。
+// Preflight 从 lockChecks 渲染预检条件，从 lockReport 渲染本轮实际执行的步骤。
+// 上方“锁定座位”走同步链，这里的“异步锁座”走 lockAsync。只有异步报告带请求数 sent。
 function Preflight({ order, target }) {
   const { lockChecks, lockReport, setFault } = order;
   const all = lockChecks.every(item => item.active);
@@ -185,7 +187,8 @@ function Preflight({ order, target }) {
 }
 
 export default function Cinema({ order, target }) {
-  // 等待接口时统一禁用表单内的输入和按钮，页头的「重置场景」仍可用。
+  // Cinema 把同一份 order 传给工具栏、座位图、结算区和预检区。
+  // 检查期间停用整个 fieldset，外部的“重置场景”仍可创建新单。
   return (
     <fieldset className="card theater" aria-label="模拟影院选座" disabled={order.checking}>
       <div className="poster">

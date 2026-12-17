@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 export default function Dialog({ title, children, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
-    // 挂载后调用原生模态框 API，清理时关闭同一个元素，配合 React 的卸载和重新挂载。
+    // 挂载后才能调用原生 showModal。把本次打开的元素保存在闭包里，清理时即使 ref 已改变也能关闭它。
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();

@@ -1,4 +1,4 @@
-/* 测试工作台：输入 Markdown / HTML，实时渲染成折叠阅读视图 */
+/* 工作台把输入转换成 HTML，检查标题结构，再给预览区创建 FoldingReader 实例。 */
 (function () {
   'use strict';
 
@@ -141,7 +141,7 @@
   let format = 'auto';
   let timer = 0;
 
-  /* ------------------------------ 输入解析 ------------------------------ */
+  /* 自动模式根据开头的标签和标题写法判断格式。混合内容可通过格式按钮指定解析方式。 */
 
   function detectFormat(text) {
     const trimmed = text.trim();
@@ -153,7 +153,7 @@
     return 'markdown';
   }
 
-  /** 去掉脚本、事件属性与 style 标签，避免粘贴内容破坏工作台本身 */
+  /** 预览前移除脚本等元素、事件属性和部分危险链接。这组过滤规则仅适合本地可信示例。 */
   function sanitize(html) {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     parsed.body.querySelectorAll('script, style, iframe, object, embed, link, meta, base').forEach((node) => node.remove());
@@ -168,6 +168,7 @@
     return parsed.body.innerHTML;
   }
 
+  // 两条路径都返回 { mode, html }。只有 Markdown 需要先交给 marked 解析。
   function toHtml(text) {
     const mode = format === 'auto' ? detectFormat(text) : format;
     if (mode === 'html') return { mode, html: sanitize(text) };
@@ -179,7 +180,7 @@
     return { mode, html: sanitize(raw) };
   }
 
-  /* ------------------------------ 结构诊断 ------------------------------ */
+  /* 用尚未插入折叠控件的 HTML 检查标题分布。诊断结果供状态栏展示，保留原文的层级。 */
 
   function diagnose(html, maxLevel) {
     const issues = [];
@@ -224,7 +225,7 @@
     return issues;
   }
 
-  /* ------------------------------ 渲染 ------------------------------ */
+  /* 重建预览、清空输入或显示错误前，先释放旧实例的键盘监听和滚动观察器。 */
 
   function teardown() {
     if (reader) {
@@ -263,6 +264,7 @@
     paintIssues([{ level: 'error', text: message }]);
   }
 
+  // 所有输入方式都进入 render。解析成功后替换正文，再根据当前选项初始化目录和折叠状态。
   function render() {
     const text = els.source.value;
     els.charCount.textContent = `${text.length} 字`;
@@ -294,6 +296,7 @@
     const maxLevel = Number(els.maxLevel.value);
     const issues = diagnose(parsed.html, maxLevel);
 
+    // 没有标题时仍显示原文。有标题时关闭持久化，确保每次预览都采用面板指定的初始状态。
     const hasHeading = els.doc.querySelector('h1,h2,h3,h4,h5,h6');
     if (hasHeading) {
       reader = new window.FoldingReader(els.doc, {
@@ -307,6 +310,7 @@
       else if (initial === 'depth2') reader.expandToDepth(2);
     }
 
+    // 标题数包含所有 H1 至 H6，可折叠数只统计阅读器生成的章节。调整最大层级能看到两者的差异。
     const ms = Math.round(performance.now() - started);
     const sections = els.doc.querySelectorAll('.rf-section').length;
     const headingList = Array.from(els.doc.querySelectorAll('h1,h2,h3,h4,h5,h6'));
@@ -334,7 +338,7 @@
     timer = setTimeout(render, 220);
   }
 
-  /* ------------------------------ 事件 ------------------------------ */
+  /* 实时预览只控制输入时的延迟刷新。切换选项、选择示例或按 Ctrl/⌘ + Enter 都会立即渲染。 */
 
   els.source.addEventListener('input', () => {
     els.charCount.textContent = `${els.source.value.length} 字`;
@@ -370,7 +374,7 @@
     }
   });
 
-  /* 初始内容 */
+  /* 初次打开也走同一个 render，便于对照示例源码、折叠结果和诊断信息。 */
   els.source.value = SAMPLES.basic;
   els.charCount.textContent = `${els.source.value.length} 字`;
   render();

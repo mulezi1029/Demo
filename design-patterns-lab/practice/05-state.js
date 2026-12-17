@@ -1,19 +1,23 @@
-// 05 状态模式 · node check.js 5
-/** @typedef {{label: string, click: (full: boolean) => string}} SeatState */
+// 第 5 关 · 状态模式。运行 node check.js 5 对比同一座位在不同状态下的点击结果。
+/** @typedef {{label: string, click: (full: boolean) => string}} SeatState 一种座位状态对应的显示文案和点击规则 */
 
 /**
- * 每个座位都有自己的当前状态。界面读 label 和点击座位时，都会委托给这个状态对象。
- * click 返回操作意图，src/theater.js 决定是否执行选座命令。
- * @param {string} initial 初始状态名
- * @param {Record<string, SeatState>} [extra] 额外的状态定义，可覆盖同名状态
+ * createSeat 为一个座位创建独立对象。订单的 syncStates 调用 setState 切换规则，
+ * 读取 label 和调用 click 时都使用当前规则。click 给出操作意图，订单再判断能否执行。
+ *
+ * @param {string} initial 创建时使用的状态名
+ * @param {Record<string, SeatState>} [extra] 调用方可以新增状态，也可以覆盖内置状态
+ * @returns 座位对象，包含 setState、label 和 click。click 的参数表示本单是否已经选满四座
  * @example
- * const seat = createSeat('selected');
- * seat.click(true); // 'remove'，满座时仍能取消
+ * const seat = createSeat('available');
+ * seat.click(true);  // 'full'，本单已满，不能再增加座位
+ * seat.setState('selected');
+ * seat.click(true);  // 'remove'，仍可取消已选座位
  * seat.setState('locked');
- * seat.click(true); // 'locked'，同一个座位现在只能提示已锁定
+ * seat.click(false); // 'locked'，此时点击只提示锁定状态
  */
 function createSeat(initial, extra = {}) {
-  // 在切换前校验状态名、文案和行为。解析失败会抛错，当前状态不会被替换。
+  // 先从表中取出一组有效的 label 和 click。解析失败时赋值尚未发生，原有状态仍可用。
   function resolveState(state) {
     if (!Object.hasOwn(stateMap, state)) {
       throw new RangeError(`还没有这个状态：${state}`);
@@ -27,7 +31,7 @@ function createSeat(initial, extra = {}) {
     }
     return { label, click };
   }
-  // 只有可选席需要检查四座上限。已选、已锁定、已售各自决定如何响应点击。
+  // 每个状态把文案和行为放在一起。只有 available 需要根据 full 决定能否新增座位。
   const stateMap = {
     available: {
       label: '可选',
@@ -47,7 +51,7 @@ function createSeat(initial, extra = {}) {
     },
     ...extra,
   }
-  // 同一个上下文可以反复切换状态，外部始终通过同一套接口访问座位。
+  // 外部持有的座位对象保持不变。setState 替换闭包中的 state，下一次读文案和点击都会用新规则。
   let state = resolveState(initial);
   return {
     setState(next) { state = resolveState(next); },

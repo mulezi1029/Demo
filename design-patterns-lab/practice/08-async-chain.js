@@ -1,20 +1,29 @@
-// 08 异步责任链 · node check.js 8
+// 第 8 关 · 异步责任链。运行 node check.js 8 检查请求的发出顺序、拦截和失败重试。
 /**
- * 第 7 关的异步版本。调用 handler(request) 才发出请求，等待上一步放行后再调用下一项。
+ * createAsyncChain 组装异步规则，返回的 check 每次调用都开启一轮检查。
+ * 订单的 lockAsync 等待检查结果，只有收到 null 才提交 LOCK。业务拦截返回提示，接口失败则抛出异常。
+ *
  * @template T
- * @param {ReadonlyArray<(request: T) => Promise<string | null>>} handlers 尚未调用的异步处理器
- * @returns {(request: T) => Promise<string | null>} 返回异步检查函数，空链或全部通过时得到 null
+ * @param {ReadonlyArray<(request: T) => Promise<string | null>>} handlers 准备按顺序调用的异步函数
+ * @returns {(request: T) => Promise<string | null>} 异步检查函数。等待后得到首条拦截提示或 null，失败时抛出原异常
+ * @example
+ * const check = createAsyncChain([
+ *   async order => order.loggedIn ? null : '请先登录',
+ *   async order => order.onSale ? null : '场次停售',
+ * ]);
+ * await check({ loggedIn: false, onSale: false }); // '请先登录'，不会发出场次请求
  */
 function createAsyncChain(handlers) {
   return async function check(request) {
-    // 把调用放在循环里。若先用 map 调用所有处理器，即使依次 await，三个请求也已发出。
+    // 调用 handler 才会发请求。把调用和 await 放在同一轮循环里，上一项通过后才启动下一项。
+    // 如果先用 map 调用所有函数，再依次等待结果，第一项拦截时后续请求已经发出了。
     for (const handler of handlers) {
       try {
         const result = await handler(request);
-        // 业务拦截是正常返回的提示。例如场次停售时已发出两个请求，座位仍为「未发出」。
+        // 例如第二项返回“场次停售”，本轮直接结束。面板只应统计登录、场次两个请求。
         if (result !== null) return result;
       } catch (error) {
-        // 接口故障沿用原始异常，交给 lockAsync 显示。省略这层捕获和重抛也会自然传播。
+        // 原样抛出错误，让 lockAsync 区分接口故障和业务拦截。下一次调用 check 仍会从头检查。
         throw error;
       }
     }

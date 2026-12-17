@@ -1,16 +1,21 @@
-// 06 订单有限状态机 · node check.js 6
+// 第 6 关 · 有限状态机。运行 node check.js 6 检查整张订单允许的阶段变化。
 /**
- * 按订单阶段和事件查表，算出下一阶段。调用方保存结果，再通知各个座位切换状态。
- * 时间由外部控制，点击「模拟超时」和真实计时器都可以发出 TIMEOUT 事件。
- * @param {string} phase 当前阶段，通常为 selecting、locked 或 confirmed
- * @param {string} event 订单事件，如 LOCK、RELEASE、CONFIRM、TIMEOUT
- * @param {number} count 已选座位数量，只有 LOCK 需要检查
- * @returns {string} 下一阶段，当前阶段不接受该事件时返回原值
+ * transition 根据当前阶段和事件计算下一阶段。它只返回阶段名，订单负责保存结果并同步各座位。
+ * 例如 send('LOCK') 在预检通过后调用这里。超时事件由外部发出，状态机本身无需启动计时器。
+ *
+ * @param {string} phase 订单当前所处的 selecting、locked 或 confirmed 阶段
+ * @param {string} event 要处理的事件，如 LOCK、RELEASE、TIMEOUT 或 CONFIRM
+ * @param {number} count 已选座位数，决定是否满足锁座条件
+ * @returns {string} 允许流转时返回目标阶段，未知阶段、未知事件或条件不满足时保留原值
+ * @example
+ * const phase = transition('selecting', 'LOCK', 2); // 'locked'
+ * transition(phase, 'TIMEOUT', 2);                 // 'selecting'
+ * transition('selecting', 'CONFIRM', 2);           // 'selecting'，不能跳过锁座直接出票
  */
 function transition(phase, event, count) {
   const transitionMap = {
     selecting: {
-      // 锁座的守卫条件。即使绕过界面的按钮限制，空订单也无法进入 locked。
+      // 锁座要求 1 至 4 个座位。即使直接调用 transition，空单和非整数数量也无法通过。
       LOCK: (Number.isInteger(count) && count >= 1 && count <= 4) ? 'locked' : 'selecting',
     },
     locked: {
@@ -18,14 +23,14 @@ function transition(phase, event, count) {
       CONFIRM: 'confirmed',
       TIMEOUT: 'selecting',
     },
-    // 已出票是终态。「重新选座」会创建新订单，旧订单没有回退路径。
+    // confirmed 没有后续事件。用户点“重新选座”时，界面会创建另一张订单。
     confirmed: {},
   }
-  // 两层查表都只接收自有属性，防止把原型上的属性当作合法阶段或事件。
+  // 阶段和事件都来自外部。两次查表都使用 hasOwn，让继承来的属性无法参与流转。
   if (!Object.hasOwn(transitionMap, phase)) {
     return phase;
   }
-  // 例如 selecting 下没有 CONFIRM，直接出票的请求会被忽略。
+  // 事件只在当前阶段的表中查找。例如 CONFIRM 只在 locked 阶段有效。
   const events = transitionMap[phase];
   if (!Object.hasOwn(events, event)) {
     return phase;

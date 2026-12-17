@@ -1,6 +1,6 @@
-// 原生页先用普通脚本加载 practice/，这里可以直接引用各关的函数名。
-// Node 验收和 React 打包通过 CommonJS 加载同一份实现。
-// createTheater 和 runChecks 都接收这个对象，测试时可以单独替换某一关的函数。
+// patterns 把八个练习函数放进同一个对象。createTheater 用它创建订单，runChecks 用它逐关验收。
+// 原生页通过 index.html 中先加载的脚本取得函数，React 和 Node 通过 require 加载同一批文件。
+// 测试时可传入 { ...patterns, transition: 替代函数 }，单独观察状态机是否被调用。
 const patterns = typeof module === 'undefined'
   ? { createPricing, adaptSeats, createEvents, createHistory, createSeat, transition, createChain, createAsyncChain }
   : {

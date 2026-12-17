@@ -1,20 +1,28 @@
-// 04 命令模式 · node check.js 4
+// 第 4 关 · 命令模式。运行 node check.js 4 验证撤销、重做和改选后的历史记录。
 /**
- * 用两个栈保存可撤销和可重做的命令，栈顶始终是下一次操作的目标。
- * src/theater.js 的 change 把一次选座变化封装成一条命令。
- * 因此清空 D5、D6 后撤销一次，就能同时恢复两个座位。
+ * createHistory 返回一份操作历史。它负责决定下一条要执行的命令，命令本身负责修改业务数据。
+ * theater.js 的 change 把修改前后的座号列表保存在命令里。一次清空无论涉及几个座位，都只入栈一次。
+ *
+ * @returns 可执行命令、撤销和重做的对象。读取 canUndo 和 canRedo 可检查两个栈是否有内容
+ * @example
+ * const history = createHistory();
+ * let selected = ['D5', 'D6'];
+ * const previous = selected;
+ * history.execute({ execute() { selected = []; }, undo() { selected = previous; } });
+ * history.undo(); // 恢复 D5 和 D6
+ * history.redo(); // 再次清空
  */
 function createHistory() {
   let undoStack = []
   let redoStack = []
   return {
-    /** @param {{execute: () => void, undo: () => void}} command 能执行和撤销的同步操作 */
+    /** @param {{execute: () => void, undo: () => void}} command 一次完整操作，两个方法分别同步应用和还原变更 */
     execute(command) {
       try {
-        // 先执行再记入历史。命令抛错时，两边的栈都保持原样。
+        // 命令成功执行后才进入撤销栈。执行期间抛错时，保留原来的两份操作历史。
         command.execute();
         undoStack.push(command);
-        // 例如撤销选 A1 后改选 B2，旧的 A1 操作就不能再重做。
+        // 撤销选中 A1 后又选了 B2，就从当前位置开始新的操作序列，之前的 A1 不再可重做。
         redoStack.length = 0;
       } catch (error) {
         console.error(error);
@@ -22,7 +30,7 @@ function createHistory() {
       }
     },
 
-    // 撤销成功后把命令移到重做栈。空栈 pop 得到 undefined，订单保持不变。
+    // 取出最近成功执行的命令，还原它并放入重做栈。空栈没有可还原的操作。
     undo() {
       const command = undoStack.pop();
       if (command) {
@@ -31,13 +39,13 @@ function createHistory() {
           redoStack.push(command);
         } catch (error) {
           console.error(error);
-          // 把失败的命令放回原栈顶，保留重试顺序。业务数据的恢复由命令自身负责。
+          // 撤销失败就把命令放回原位供下次重试。命令已产生的业务副作用需要由命令自行处理。
           undoStack = undoStack.concat([command]);
         }
       }
     },
 
-    // 必须直接重放命令。调用上面的 execute 会清空剩余的重做记录。
+    // 重做只调用命令自身的 execute。若调用 history.execute，会把后面还能重做的命令一并清空。
     redo() {
       const command = redoStack.pop();
       if (command) {
@@ -46,13 +54,13 @@ function createHistory() {
           undoStack.push(command);
         } catch (error) {
           console.error(error);
-          // 重做失败时，下一次仍应重试这条命令。
+          // 重放失败时恢复重做栈顶，下一次 redo 仍会尝试同一条命令。
           redoStack = redoStack.concat([command]);
         }
       }
     },
 
-    // 这里只判断栈里有没有命令。订单锁定时能否操作，交给 createTheater 判断。
+    // 这两个 getter 只描述操作历史。订单还会检查是否正在预检、是否锁座，再决定能否操作。
     get canUndo() {
       return undoStack.length > 0;
     },

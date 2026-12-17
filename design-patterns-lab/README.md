@@ -18,9 +18,9 @@
 也可以用 Node.js 18+ 在本目录练习。
 
 ```bash
-node check.js 8    # 只验收第 8 关，可换成 1 到 8
-node check.js      # 验收全部 24 个行为用例
-node --test        # 跑 10 个基础回归测试
+node check.js 8    # 传入 1 至 8 的关卡号，这里只检查异步责任链
+node check.js      # 逐关检查八个模块，共 24 个行为用例
+node --test        # 把各模块组合成订单，跑 10 项回归测试
 ```
 
 这个分支保留了前七关的实现，第 8 关起步时有 **3 个用例待完成**，因此 `node check.js` 会返回退出码 1。基础测试应始终通过。浏览器和命令行使用同一份[验收用例](./tests/cases.js)，想看输入和预期值可以直接读它。
@@ -53,10 +53,10 @@ node --test        # 跑 10 个基础回归测试
 `adaptSeats(source, data)` 保留 `local`，将 `partner` 的多排数据按顺序展平。不要修改原始数据。未知票源或库存状态抛出 `RangeError`。
 
 ```js
-// 合作方输入。OPEN 可选，TAKEN 已售。
+// 合作票源按排分组，座号 01 属于 A 排，OPEN 表示可选，TAKEN 表示已售。
 [{ line: 'A', seats: [{ number: '01', yuan: '48.50', status: 'OPEN' }] }]
 
-// 统一输出。座号去掉前导零，元转分时注意浮点误差。
+// 适配器把排号与数字座号合成 A1，将 48.50 元精确换成 4850 分，OPEN 映射为 sold: false。
 [{ id: 'A1', price: 4850, sold: false }]
 ```
 

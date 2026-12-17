@@ -15,11 +15,11 @@
 不需要构建，不需要依赖：
 
 ```bash
-# 方式一：直接双击 index.html（示例文档）或 playground.html（测试工作台）
+# 查看内置示例可直接打开 index.html，试用自己的内容可打开 playground.html。
 
-# 方式二：起个静态服务（想用 ?src= 加载外部 HTML 时需要）
+# 使用 ?src= 加载另一个 HTML 文件时，在本目录启动静态服务。
 python3 -m http.server 8000
-# 打开 http://localhost:8000/
+# 浏览器访问 http://localhost:8000/ 即可阅读示例。
 ```
 
 ## 测试工作台
@@ -47,18 +47,18 @@ http://localhost:8000/?src=path/to/your-doc.html
 
 ```
 collapsible-doc-reader/
-├── index.html        # demo 页面 + 内联的示例文档（<template id="doc-source">）
-├── reader.js         # 组件本体：切树 / 折叠 / 目录 / 搜索 / 持久化
-├── reader.css        # 组件样式（标题按钮、折叠动画、目录、高亮）
-├── demo.css          # demo 页面样式（顶栏、侧边栏、正文排版、深浅色）
-├── demo.js           # demo 胶水：加载源、初始化、工具栏、进度条
-├── playground.html   # 测试工作台：左输入右预览
-├── playground.css    # 工作台布局样式
-├── playground.js     # 工作台逻辑：解析、诊断、渲染
+├── index.html        # 示例页从 doc-source 模板读取默认正文
+├── reader.js         # FoldingReader 建立章节树，管理目录、搜索和折叠记录
+├── reader.css        # 定义章节开合动画、标题按钮和目录高亮
+├── demo.css          # 为示例页提供主题、侧栏布局与正文排版
+├── demo.js           # 加载正文，将工具栏和搜索框接到阅读器实例
+├── playground.html   # 提供源码输入、预览和诊断区域
+├── playground.css    # 安排编辑与预览面板，窄屏改为上下排列
+├── playground.js     # 转换输入格式，检查标题层级并重建预览
 ├── vendor/
-│   └── marked.min.js # Markdown 解析器（仅工作台使用，MIT）
+│   └── marked.min.js # 工作台用它将 Markdown 转成 HTML（MIT）
 ├── docs/
-│   └── implementation.md  # 实现原理 + 9 张 Mermaid 图
+│   └── implementation.md  # 用流程图说明如何建立章节及同步各视图
 └── README.md
 ```
 
@@ -68,16 +68,16 @@ collapsible-doc-reader/
 <link rel="stylesheet" href="reader.css">
 
 <nav id="toc"></nav>
-<article id="doc"><!-- 你的 HTML 或 Markdown 渲染结果 --></article>
+<article id="doc"><!-- 初始化前在这里放入带标题的 HTML 或 Markdown 渲染结果 --></article>
 
 <script src="reader.js"></script>
 <script>
   const reader = new FoldingReader('#doc', {
-    toc: '#toc',              // 目录容器，可省略（省略则不生成目录）
-    searchInput: '#search',   // 传了就接管 ⌘F / Ctrl+F，可省略
-    storageKey: 'my-doc',     // localStorage 键，默认按页面标题
-    minLevel: 1,              // 参与折叠的标题范围
-    maxLevel: 3,              // 默认只折叠 H1–H3
+    toc: '#toc',              // 指定生成目录的位置，省略时只处理正文
+    searchInput: '#search',   // 指向已有输入框，Ctrl+F 或 ⌘F 会将焦点移到这里
+    storageKey: 'my-doc',     // 同一站点的不同文档可分别保存折叠记录
+    minLevel: 1,              // 从 H1 开始创建可折叠章节
+    maxLevel: 3,              // 处理到 H3，H4 至 H6 保留为普通标题
   });
 </script>
 ```

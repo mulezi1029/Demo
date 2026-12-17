@@ -35,23 +35,23 @@ function Records({ records }) {
 }
 
 export default function App() {
-  // 提示、弹窗和跟练步骤属于页面状态。订单的创建、订阅和操作统一放在 useBooking。
+  // App 保存提示、弹窗和跟练位置。useBooking 返回 order，把订单数据和操作一起交给影院组件。
   const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [guide, setGuide] = useState(null);
   const order = useBooking(text => setNotice(text ? { text } : null));
-  // 将当前步骤映射到真实控件，Cinema 用 data-spot 标出对应的按钮或座位。
+  // 用当前步骤找到唯一的操作目标，例如 A1 或 undo。对应控件把 data-spot 设为 true，显示橙框。
   const target = guide?.lesson.targets[guide.index];
 
   useEffect(() => {
     if (!notice) return;
-    // 连续点击时先清除上一次的计时器，避免旧提示的回调提前隐藏新提示。
+    // 每条提示拥有自己的三秒计时器。提示被替换或组件卸载时取消旧计时器，防止它误删新消息。
     const timer = setTimeout(() => setNotice(null), 3000);
     return () => clearTimeout(timer);
   }, [notice]);
 
   function changeGuide(next, restart = false) {
-    // 开始和重新跟练才重置订单。前后翻页保留操作结果，用户可以对照说明检查界面。
+    // 点击“开始跟练”或“从头开始”时创建自营标准票订单。翻页时保留刚才的选座，便于核对操作结果。
     if (restart) order.reset('local', '');
     setGuide(next);
   }

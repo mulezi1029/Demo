@@ -24,7 +24,7 @@
           <button data-view="after">完成后结果</button>
           <small>点橙框看操作效果</small>
         </div>
-        <!-- 截图仅用于展示。guide.js 根据当前步骤的 rect 把可点击的橙框定位到截图上。 -->
+        <!-- 用户实际点击的是叠在截图上的 hot 按钮。guide.js 用当前步骤的 rect 定位它，点击后切换到结果图。 -->
         <div id="frame">
           <img id="scene" alt="">
           <button id="hot" aria-label="查看完成后的效果"></button>

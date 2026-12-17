@@ -47,7 +47,7 @@ function Lesson({ lesson, group, onCheck, onStart }) {
   );
 }
 
-// 步骤说明来自 guide/chapters.js。切换步骤只改变提示和高亮，选座操作留给用户执行。
+// Walkthrough 读取共享步骤并显示练习前后的预期。翻页只改变说明和目标控件，购票操作由用户完成。
 function Walkthrough({ guide, onGuide, checking }) {
   const { lesson, index } = guide;
   const step = lesson.steps[index];
@@ -88,12 +88,12 @@ function Walkthrough({ guide, onGuide, checking }) {
 }
 
 export default function Exercises({ guide, onGuide, checking }) {
-  // groups 保存每关的验收结果。完成度由用例计算，与跟练走到第几步相互独立。
+  // groups 决定通过关数，active 记录展开的任务。跟练步骤由 App 保存，走完步骤也要通过用例才算完成。
   const [groups, setGroups] = useState(null);
   const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => {
-    // 验收包含异步用例。Effect 已清理时，忽略这一轮晚到的结果。
+    // runChecks 可能在组件卸载后才完成。清理时标记本轮结果过期，避免旧回调写入新的验收状态。
     let cancelled = false;
     runChecks(patterns).then(results => {
       if (cancelled) return;
@@ -107,7 +107,7 @@ export default function Exercises({ guide, onGuide, checking }) {
   const progress = `${groups.filter(passed).length} / ${groups.length} 已完成`;
 
   async function check(index) {
-    // 单关验收保留所有关卡的索引，未运行的组为空，只合并本次检查的那一项。
+    // runChecks 仍按八关返回结果，未运行的组没有用例。按索引替换本关，保留其余关卡最新的结果。
     const result = (await runChecks(patterns, index + 1))[index];
     setGroups(current => current.map((group, i) => i === index ? result : group));
   }

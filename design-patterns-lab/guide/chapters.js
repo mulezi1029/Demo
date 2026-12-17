@@ -1,6 +1,6 @@
-// 图解和 React 跟练共用 action、before、after，分别说明操作、起步版现象和目标行为。
-// 原生图解用 images 切换截图。rect 按百分比记录橙框的左边距、上边距、宽度和高度。
-// React 版用 react/src/lessons.js 的 targets 标记真实控件，两边的步骤顺序需要一致。
+// 每关的 steps 按操作顺序排列。action 指示下一步，before 和 after 分别描述起步版与完成后的表现。
+// 图解页用 images 选择截图，rect 按截图百分比记录左边距、上边距、宽、高。
+// React 跟练按相同索引读取 lessons.js 的 targets。增删步骤时，两处顺序要一起调整。
 const chapters = [
   {
     name: '策略模式', file: '01-strategy',
@@ -326,5 +326,5 @@ const chapters = [
   },
 ];
 
-// React 版复用每一步的操作、起步版现象和完成后的预期。
+// 图解页直接读取 chapters，React 则通过这个导出获取同一套步骤。
 if (typeof module !== 'undefined') module.exports = chapters;
