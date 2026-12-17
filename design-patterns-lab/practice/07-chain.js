@@ -7,8 +7,13 @@
 function createChain(handlers) {
   return function check(request) {
     // 起步版会运行全部检查，最后一条错误还会盖掉前面的错误。
-    const errors = handlers.map(handler => handler(request)).filter(Boolean);
-    return errors.pop() ?? null;
+    for (const handler of handlers) {
+      const result = handler(request);
+      if (result !== null) {
+        return result;
+      }
+    }
+    return null;
   };
 }
 

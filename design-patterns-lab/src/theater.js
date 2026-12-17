@@ -42,11 +42,14 @@ function createTheater(api, source = 'local') {
   let plan = 'standard';
   const faults = new Set();
   let report = null;
-  const checkLock = api.createChain(lockRules.map(rule => request => {
+
+  // 检查链
+  const handlers = lockRules.map(rule => request => {
     const blocked = request.faults.has(rule.id);
     request.record(rule, blocked);
     return blocked ? rule.error : null;
-  }));
+  });
+  const checkLock = api.createChain(handlers);
 
   function preflight() {
     // 只记录真正被调用的处理器，不能根据最终提示推测执行过程。
