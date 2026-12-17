@@ -3,20 +3,34 @@
 // 例如 extra = { vip: { label: '贵宾席', click: full => 'vip' } }
 // 座位只表达意图。由外层决定是否执行命令，避免在这里写订单或操作 DOM。
 function createSeat(initial, extra = {}) {
+  // 状态对象：封装了不同状态下的文案和点击行为
+  const stateMap = {
+    available: {
+      label: '可选',
+      click: (full) => full ? 'full' : 'select',
+    },
+    selected: {
+      label: '已选',
+      click: () => 'remove',
+    },
+    locked: {
+      label: '已锁定',
+      click: () => 'locked',
+    },
+    sold: {
+      label: '已售',
+      click: () => 'sold',
+    },
+    ...extra,
+  }
   let state = initial;
   return {
     setState(next) { state = next; },
     get label() {
-      if (state === 'available') return '可选';
-      if (state === 'selected') return '已选';
-      if (state === 'sold') return '已售';
-      return '不可选';
+      return stateMap[state].label;
     },
     click(full) {
-      if (state === 'available') return full ? 'full' : 'select';
-      if (state === 'selected') return 'remove';
-      if (state === 'sold') return 'sold';
-      return 'disabled';
+      return stateMap[state].click(full);
     },
   };
 }
