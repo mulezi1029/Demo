@@ -3,6 +3,19 @@
 // 例如 extra = { vip: { label: '贵宾席', click: full => 'vip' } }
 // 座位只表达意图。由外层决定是否执行命令，避免在这里写订单或操作 DOM。
 function createSeat(initial, extra = {}) {
+  function resolveState(state) {
+    if (!Object.hasOwn(stateMap, state)) {
+      throw new RangeError(`还没有这个状态：${state}`);
+    }
+    const { label, click } = stateMap[state];
+    if (!label || typeof label !== 'string') {
+      throw new RangeError(`还没有这个状态的文案：${state}`);
+    }
+    if (!click || typeof click !== 'function') {
+      throw new RangeError(`还没有这个状态的点击行为：${state}`);
+    }
+    return { label, click };
+  }
   // 状态对象：封装了不同状态下的文案和点击行为
   const stateMap = {
     available: {
@@ -23,21 +36,11 @@ function createSeat(initial, extra = {}) {
     },
     ...extra,
   }
-  let state = initial;
+  let state = resolveState(initial);
   return {
-    setState(next) { state = next; },
-    get label() {
-      if (!Object.hasOwn(stateMap, state)) {
-        throw new RangeError('还没有这个状态的文案');
-      }
-      return stateMap[state].label;
-    },
-    click(full) {
-      if (!Object.hasOwn(stateMap, state)) {
-        throw new RangeError('还没有这个状态的点击行为');
-      }
-      return stateMap[state].click(full);
-    },
+    setState(next) { state = resolveState(next); },
+    get label() { return state.label; },
+    click(full) { return state.click(full); },
   };
 }
 

@@ -13,8 +13,17 @@ function transition(phase, event, count) {
     },
     confirmed: {},
   }
-  const nextPhase = transitionMap[phase]?.[event];
-  return nextPhase || phase;
+  // 如果还没有这个状态，保持原状态(输入的状态不存在于transitionMap中)
+  if (!Object.hasOwn(transitionMap, phase)) {
+    return phase;
+  }
+  // 如果还没有这个事件，保持原状态(输入的事件不存在于transitionMap[phase]中)
+  const events = transitionMap[phase];
+  if (!Object.hasOwn(events, event)) {
+    return phase;
+  }
+  // 返回下一个状态
+  return events[event];
 }
 
 if (typeof module !== 'undefined') module.exports = transition;
