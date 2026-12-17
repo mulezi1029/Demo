@@ -1,0 +1,16 @@
+design-patterns-lab/practice/07-chain.js
+  h_3876a1d87f96ce 10-16
+design-patterns-lab/src/theater.js
+  h_3876a1d87f96ce 45-47,51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "87a784a61df3466b914f65fe3cc6dd64151278d3",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
