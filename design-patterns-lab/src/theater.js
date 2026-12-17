@@ -84,13 +84,15 @@ function createTheater(api, source = 'local', wait = waitForResponse) {
   async function lockAsync(onProgress = () => {}) {
     if (!editable() || !selected.length) return phase;
     checking = true;
-    const trace = lockRules.map(({ label }) => ({ label, status: '未发出' }));
+    const trace = lockRules.map(({ label }) => ({ label, status: '未发出' })); // 记录每个规则的请求状态
     let sent = 0;
     let finished = false;
+
     function publish(reason = null) {
       report = { reason, sent, pending: !finished, trace: trace.map(step => ({ ...step })) };
       onProgress();
     }
+    
     async function query(rule) {
       const step = trace[lockRules.indexOf(rule)];
       sent++;

@@ -8,8 +8,15 @@
 function createAsyncChain(handlers) {
   return async function check(request) {
     // 起步版提示正确，但登录结果回来之前，另外两个请求已经发出。
-    const results = await Promise.all(handlers.map(handler => handler(request)));
-    return results.find(result => result !== null) ?? null;
+    for (const handler of handlers) {
+      try {
+        const result = await handler(request);
+        if (result !== null) return result;
+      } catch (error) {
+        throw error;
+      }
+    }
+    return null;
   };
 }
 
