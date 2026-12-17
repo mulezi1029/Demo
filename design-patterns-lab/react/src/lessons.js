@@ -26,6 +26,11 @@ const details = {
     en: 'FSM', targets: ['LOCK', 'TIMEOUT', 'LOCK', 'CONFIRM', 'again'],
     tip: '用订单阶段和事件查迁移表，单独检查锁座数量。收到未知事件时要保持原阶段。',
   },
+  '07-chain': {
+    en: 'Chain of Responsibility',
+    targets: ['simulate', 'LOCK', 'login', 'LOCK', 'sale', 'LOCK', 'seat', 'LOCK'],
+    tip: '观察哪些处理器真正执行了。只取第一条错误消息，能保证后面的处理器没有被调用吗？',
+  },
 };
 
 export const lessons = chapters.map(chapter => ({ ...chapter, ...details[chapter.file] }));

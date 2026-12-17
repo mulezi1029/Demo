@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import {
   ArrowRight, Check, ChevronDown, CircleCheck, Database, Film, LockKeyhole,
   Redo2, Ticket, Undo2, X,
@@ -133,6 +133,44 @@ function Checkout({ order, target }) {
   );
 }
 
+function Preflight({ order, target }) {
+  const { lockChecks, lockReport, setFault } = order;
+  const all = lockChecks.every(item => item.active);
+  const report = useRef(null);
+  useEffect(() => {
+    if (lockReport) report.current.scrollIntoView({ block: 'nearest' });
+  }, [lockReport]);
+  return (
+    <section className="preflight" aria-label="锁座预检">
+      {order.phase === 'selecting' && (
+        <div className="fault-controls">
+          <strong>锁座预检</strong>
+          <div className="fault-list">
+            {lockChecks.map(({ id, fault, active }) => (
+              <label key={id} data-spot={target === id}>
+                <input type="checkbox" value={id} checked={active}
+                  onChange={event => setFault(id, event.target.checked)} />
+                {fault}
+              </label>
+            ))}
+          </div>
+          <button id="simulate" data-spot={target === 'simulate'} onClick={() => setFault('all', !all)}>
+            {all ? '清除全部异常' : '模拟全部异常'}
+          </button>
+        </div>
+      )}
+      <div className={lockReport?.reason ? 'check-report rejected' : 'check-report'} role="status" ref={report}>
+        {lockReport && <>
+          <strong>{lockReport.reason ?? '预检通过'}</strong>
+          {lockReport.trace.map(({ label, status }) => (
+            <span key={label} data-status={status}>{label} · {status}</span>
+          ))}
+        </>}
+      </div>
+    </section>
+  );
+}
+
 export default function Cinema({ order, target }) {
   return (
     <section className="card theater" aria-label="模拟影院选座">
@@ -144,6 +182,7 @@ export default function Cinema({ order, target }) {
       <Toolbar order={order} target={target} />
       <SeatMap order={order} target={target} />
       <Checkout order={order} target={target} />
+      <Preflight order={order} target={target} />
     </section>
   );
 }

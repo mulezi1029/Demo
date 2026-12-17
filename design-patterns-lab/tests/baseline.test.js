@@ -31,7 +31,62 @@ test('清空后不能锁座，不同实例互不影响', () => {
   a.clear();
   assert.equal(a.total, 0);
   assert.equal(a.send('LOCK'), 'selecting');
+  assert.equal(a.lockReport, null);
   assert.equal(b.total, 9600);
+});
+
+test('预检拦截不触发 FSM，也不改变选座、票种、历史和通知', () => {
+  const events = [];
+  const app = createTheater({
+    ...patterns,
+    transition(phase, event, count) {
+      events.push(event);
+      return patterns.transition(phase, event, count);
+    },
+  });
+  app.setPlan('member');
+  app.click('A1');
+  app.undo();
+  const seen = [];
+  app.subscribe(ids => seen.push(ids));
+  app.setFault('seat', true);
+  assert.equal(app.send('LOCK'), 'selecting');
+  assert.equal(app.lockReport.reason, '座位已被占用');
+  assert.deepEqual(app.lockReport.trace.map(step => step.status), ['通过', '通过', '拦截']);
+  assert.deepEqual(events, []);
+  assert.deepEqual(app.selected, ['D5', 'D6']);
+  assert.equal(app.total, 7680);
+  assert.equal(app.canRedo, true);
+  assert.deepEqual(seen, []);
+
+  app.setFault('seat', false);
+  assert.equal(app.lockReport, null);
+  assert.equal(app.send('LOCK'), 'locked');
+  assert.deepEqual(app.lockReport.trace.map(step => step.status), ['通过', '通过', '通过']);
+  assert.equal(app.send('TIMEOUT'), 'selecting');
+  assert.equal(app.lockReport, null);
+  assert.deepEqual(events, ['LOCK', 'TIMEOUT']);
+  app.redo();
+  assert.deepEqual(seen, [['D5', 'D6', 'A1']]);
+});
+
+test('预检面板根据实际调用区分未执行和通过，改选后清空结果', () => {
+  const app = createTheater({ ...patterns, createChain: handlers => request => handlers[0](request) });
+  app.setFault('login', true);
+  app.send('LOCK');
+  assert.deepEqual(app.lockReport.trace, [
+    { label: '登录', status: '拦截' },
+    { label: '场次', status: '未执行' },
+    { label: '座位', status: '未执行' },
+  ]);
+  app.click('D5');
+  assert.equal(app.lockReport, null);
+});
+
+test('检查链漏写返回值时提示第 7 关，订单保持可编辑', () => {
+  const app = createTheater({ ...patterns, createChain: () => () => undefined });
+  assert.equal(app.send('LOCK'), 'selecting');
+  assert.match(app.lockReport.reason, /第 7 关.*null/);
 });
 
 test('锁定时无法改变座位、历史或票价，解锁后可以继续', () => {

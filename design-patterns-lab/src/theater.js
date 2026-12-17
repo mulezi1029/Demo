@@ -20,6 +20,13 @@ function inventory(source) {
   }));
 }
 
+// 第 7 关的模拟条件。每条规则只认识自己的异常，不决定下一步由谁检查。
+const lockRules = [
+  { id: 'login', label: '登录', fault: '未登录', error: '请先登录' },
+  { id: 'sale', label: '场次', fault: '场次停售', error: '该场次已停售' },
+  { id: 'seat', label: '座位', fault: '座位被占', error: '座位已被占用' },
+];
+
 function createTheater(api, source = 'local') {
   const seats = api.adaptSeats(source, inventory(source));
   if (!Array.isArray(seats) || seats.length !== 60 ||
@@ -33,6 +40,34 @@ function createTheater(api, source = 'local') {
   let selected = ['D5', 'D6'];
   let phase = 'selecting';
   let plan = 'standard';
+  const faults = new Set();
+  let report = null;
+  const checkLock = api.createChain(lockRules.map(rule => request => {
+    const blocked = request.faults.has(rule.id);
+    request.record(rule, blocked);
+    return blocked ? rule.error : null;
+  }));
+
+  function preflight() {
+    // 只记录真正被调用的处理器，不能根据最终提示推测执行过程。
+    const trace = [];
+    const result = checkLock({
+      faults: new Set(faults),
+      record(rule, blocked) {
+        trace.push({ label: rule.label, status: blocked ? '拦截' : '通过' });
+      },
+    });
+    for (const rule of lockRules) {
+      if (!trace.some(step => step.label === rule.label)) {
+        trace.push({ label: rule.label, status: '未执行' });
+      }
+    }
+    // 练习中漏写 return 时，避免把 undefined 显示为「预检通过」。
+    const reason = result === null || (typeof result === 'string' && result.length > 0)
+      ? result : '第 7 关请返回 null 或非空字符串';
+    report = { reason, trace };
+    return reason === null;
+  }
 
   function syncStates() {
     for (const seat of seats) {
@@ -44,6 +79,7 @@ function createTheater(api, source = 'local') {
   syncStates();
 
   function apply(ids) {
+    report = null;
     selected = ids;
     syncStates();
     changes.emit([...ids]);
@@ -68,6 +104,19 @@ function createTheater(api, source = 'local') {
     get selected() { return [...selected]; },
     get phase() { return phase; },
     get plan() { return plan; },
+    get lockChecks() {
+      return lockRules.map(({ id, fault }) => ({ id, fault, active: faults.has(id) }));
+    },
+    get lockReport() { return report; },
+    setFault(id, active) {
+      if (phase !== 'selecting') return;
+      for (const rule of lockRules) {
+        if (id !== 'all' && id !== rule.id) continue;
+        if (active) faults.add(rule.id);
+        else faults.delete(rule.id);
+      }
+      report = null;
+    },
     get total() { return total(plan); },
     get canUndo() { return phase === 'selecting' && history.canUndo; },
     get canRedo() { return phase === 'selecting' && history.canRedo; },
@@ -76,6 +125,7 @@ function createTheater(api, source = 'local') {
     setPlan(ticket) {
       if (phase !== 'selecting') return;
       total(ticket); // 确认新策略可用，再切换票种。
+      report = null;
       plan = ticket;
     },
     click(id) {
@@ -93,7 +143,11 @@ function createTheater(api, source = 'local') {
     undo() { if (this.canUndo) history.undo(); },
     redo() { if (this.canRedo) history.redo(); },
     send(event) {
+      if (phase === 'selecting' && event === 'LOCK' && selected.length && !preflight()) {
+        return phase;
+      }
       phase = api.transition(phase, event, selected.length);
+      if (phase === 'selecting') report = null;
       syncStates();
       return phase;
     },

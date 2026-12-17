@@ -102,6 +102,47 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
 .primary:hover:not(:disabled) { color: white; background: #4d38d1; }
 #lock-info { margin-top: 16px; color: var(--accent); gap: 14px; }
 #phase { margin-right: auto; }
+.preflight {
+  container-type: inline-size;
+  padding: 12px clamp(14px, 2.1vw, 28px);
+  border-top: 1px solid var(--border);
+  background: #fafaff;
+  font-size: 13px;
+}
+.fault-controls, .fault-list, .fault-list label, .check-report {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fault-controls, .check-report { justify-content: space-between; }
+.fault-list label {
+  gap: 6px;
+  min-height: 30px;
+  color: #494f68;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fault-list input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.fault-list label:has(:checked) { color: #5338ca; }
+#simulate { color: var(--accent); padding: 6px 10px; background: #edeaff; font-weight: 600; }
+#simulate:hover { background: #e5e0ff; }
+.check-report { gap: 8px; min-height: 28px; scroll-margin-block: 16px; color: var(--green); }
+.check-report:empty { display: none; }
+.fault-controls:not([hidden]) + .check-report:not(:empty) {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #dddfea;
+}
+.check-report span { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.check-report span + span::before { content: '→'; color: #878aa4; }
+.check-report.rejected strong, .check-report [data-status="拦截"] { color: #b43536; }
+.check-report [data-status="未执行"] { color: var(--muted); }
+@container (max-width: 510px) {
+  .fault-controls, .check-report { flex-wrap: wrap; row-gap: 5px; font-size: 12px; }
+  .fault-list { order: 1; width: 100%; justify-content: space-between; gap: 4px; }
+  .check-report strong { width: 100%; }
+  .check-report, .check-report span { gap: 4px; }
+}
 .task-head { gap: 12px; padding: 22px 24px; border-bottom: 1px solid var(--border); }
 h2 { font-size: 19px; letter-spacing: .5px; }
 #progress { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -197,6 +238,7 @@ dialog::backdrop { background: #11183666; }
   summary { min-height: 58px; }
 }
 @media (max-width: 400px) {
+  summary small { font-size: 11px; }
   .poster div { font-size: 11px; gap: 4px; }
   .total { font-size: 0; gap: 0; }
   .checkout .primary i, #chips i { display: none; }

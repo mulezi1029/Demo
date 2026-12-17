@@ -54,11 +54,17 @@ footer { margin: 16px 0 26px; display: flex; gap: 16px; justify-content: space-b
 footer span { flex: 1; }
 footer a { color: #5541cc; }
 
+@media (min-width: 961px) {
+  #steps:has(button:nth-child(8)) { gap: 2px; margin: 9px 0; }
+  #steps:has(button:nth-child(8)) button { padding-block: 3px; }
+}
+
 @media (max-width: 960px) {
   .wrap { width: 94%; max-width: 740px; }
   main { grid-template-columns: 1fr; gap: 12px; }
   nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 10px 0; }
   nav button { font-size: 14px; padding: 6px 0; }
+  nav button:last-child { grid-column: 1 / -1; }
   header .wrap, footer { flex-wrap: wrap; gap: 6px; }
   header { padding: 10px 0; }
   header p { width: 100%; margin: 0; }
@@ -73,4 +79,8 @@ footer a { color: #5541cc; }
   #hot { border: 2px solid #f06921; }
   footer { display: block; }
   footer span { display: block; }
+}
+@media (max-width: 360px) {
+  nav button { font-size: 13px; }
+  nav span { margin-right: 5px; font-size: 12px; }
 }

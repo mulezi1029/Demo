@@ -2,8 +2,8 @@ const patterns = require('./src/patterns');
 const runChecks = require('./tests/cases');
 
 const arg = process.argv[2];
-if (arg !== undefined && !/^[1-6]$/.test(arg)) {
-  console.error('用法：node check.js [1-6]');
+if (arg !== undefined && !/^[1-7]$/.test(arg)) {
+  console.error('用法：node check.js [1-7]');
   process.exit(2);
 }
 

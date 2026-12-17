@@ -196,6 +196,69 @@ const chapters = [
       },
     ],
   },
+  {
+    name: '责任链模式', file: '07-chain',
+    title: '三个异常，先提示哪一个？',
+    goal: '点「模拟全部异常」再锁座。按登录、场次、座位的顺序检查，遇到第一个问题就停止。',
+    steps: [
+      {
+        action: '在锁座预检区点「模拟全部异常」',
+        before: '未登录、场次停售、座位被占同时勾选。尚未执行检查。',
+        after: '三个异常都已勾选。仍选中 D5、D6，合计 ¥96。点锁座才会执行检查。',
+        rect: [49.559, 87.443, 8.168, 3.823],
+        images: { start: '07-ready.jpg', before: '07-all.jpg', after: '07-all.jpg' },
+      },
+      {
+        action: '点「锁定座位」，观察第一处拦截',
+        before: '三条规则都拦截，最后的「座位已被占用」盖掉了登录提示。',
+        after: '只提示「请先登录」。登录拦截，场次和座位都显示「未执行」。订单仍可编辑。',
+        rect: [46.826, 78.584, 10.667, 5.34],
+        images: { start: '07-all.jpg', before: '07-login-before.jpg', after: '07-login-after.jpg' },
+      },
+      {
+        action: '取消勾选「未登录」',
+        before: '清除上一次结果，保留场次和座位两个异常。',
+        after: '已模拟登录成功，准备让同一条链重新检查。',
+        rect: [20.286, 87.534, 5.001, 3.641],
+        images: { start: '07-login-after.jpg', before: '07-two.jpg', after: '07-two.jpg' },
+      },
+      {
+        action: '再点「锁定座位」，观察场次',
+        before: '仍提示「座位已被占用」。场次拦截后，座位检查仍被调用。',
+        after: '提示「该场次已停售」。登录通过，场次拦截，座位未执行。',
+        rect: [46.826, 78.584, 10.667, 5.34],
+        images: { start: '07-two.jpg', before: '07-sale-before.jpg', after: '07-sale-after.jpg' },
+      },
+      {
+        action: '取消勾选「场次停售」',
+        before: '只剩「座位被占」。',
+        after: '前两个问题已排除。下次锁座应该能走到最后一条规则。',
+        rect: [26.454, 87.534, 6.085, 3.641],
+        images: { start: '07-sale-after.jpg', before: '07-one.jpg', after: '07-one.jpg' },
+      },
+      {
+        action: '再点「锁定座位」，观察座位',
+        before: '这次提示正确，因为恰好只有最后一条规则会拦截。',
+        after: '登录和场次通过，座位拦截，提示「座位已被占用」。仍可调整选座。',
+        rect: [46.826, 78.584, 10.667, 5.34],
+        images: { start: '07-one.jpg', before: '07-seat.jpg', after: '07-seat.jpg' },
+      },
+      {
+        action: '取消勾选「座位被占」',
+        before: '三个模拟异常都已关闭。',
+        after: '三个模拟异常都已关闭。订单仍在选座阶段。',
+        rect: [33.706, 87.534, 6.085, 3.641],
+        images: { start: '07-seat.jpg', before: '07-ready.jpg', after: '07-ready.jpg' },
+      },
+      {
+        action: '最后点一次「锁定座位」',
+        before: '无异常时可以正常锁座，前六关仍然可用。',
+        after: '全部通过，交给第 6 关的 FSM 锁座。D5、D6 显示锁图标，合计仍为 ¥96。',
+        rect: [46.826, 78.584, 10.667, 5.34],
+        images: { start: '07-ready.jpg', before: '07-ok.jpg', after: '07-ok.jpg' },
+      },
+    ],
+  },
 ];
 
 // React 版复用每一步的操作、起步版现象和完成后的预期。

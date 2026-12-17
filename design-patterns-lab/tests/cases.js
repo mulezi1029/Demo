@@ -202,6 +202,40 @@ function runChecks(api, only) {
       equal(step('locked', 'OTHER', 2), 'locked');
     });
   });
+
+  group('责任链模式', () => {
+    test('多个条件不满足时，只返回第一个拦截原因', () => {
+      const check = api.createChain([
+        req => req.loggedIn ? null : '请先登录',
+        req => req.onSale ? null : '该场次已停售',
+        req => req.available ? null : '座位已被占用',
+      ]);
+      equal(check({ loggedIn: false, onSale: false, available: false }), '请先登录');
+      equal(check({ loggedIn: true, onSale: false, available: false }), '该场次已停售');
+    });
+    test('将同一请求按顺序传递，拦截后不调用后续处理器', () => {
+      const calls = [];
+      const request = Object.freeze({ ticket: 'student' });
+      const check = api.createChain([
+        req => { calls.push('A'); equal(req === request, true); return null; },
+        req => { calls.push('B'); equal(req === request, true); return '需要学生证'; },
+        () => { calls.push('C'); return null; },
+      ]);
+      equal(check(request), '需要学生证');
+      equal(calls, ['A', 'B']);
+    });
+    test('空链和全部通过返回 null，同一条链每次从头检查', () => {
+      equal(api.createChain([])({}), null);
+      const calls = [];
+      const check = api.createChain(Object.freeze([
+        req => { calls.push(1); return req.closed ? '已关闭' : null; },
+        () => { calls.push(2); return null; },
+      ]));
+      equal(check({ closed: true }), '已关闭');
+      equal(check({ closed: false }), null);
+      equal(calls, [1, 1, 2]);
+    });
+  });
   return groups;
 }
 

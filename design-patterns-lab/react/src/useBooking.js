@@ -15,7 +15,8 @@ function snapshot(model, source) {
   const seats = model.seats.map(seat => ({
     ...seat, picked: selected.includes(seat.id), label: model.label(seat.id),
   }));
-  return { model, source, seats, selected, phase, plan, total, canUndo, canRedo };
+  const { lockChecks, lockReport } = model;
+  return { model, source, seats, selected, phase, plan, total, canUndo, canRedo, lockChecks, lockReport };
 }
 
 function newOrder(source) {
@@ -67,9 +68,11 @@ export function useBooking(notify) {
     undo: () => run(() => model.undo()),
     redo: () => run(() => model.redo()),
     clear: () => run(() => model.clear()),
+    setFault: (id, active) => run(() => model.setFault(id, active)),
     send: event => run(() => {
       const previous = model.phase;
-      if (model.send(event) === previous) return '第 6 关 · 请补齐此状态迁移';
+      const next = model.send(event);
+      if (next === previous && !model.lockReport?.reason) return '第 6 关 · 请补齐此状态迁移';
       if (event === 'TIMEOUT') return '已模拟超时，原座位已保留';
     }),
   };

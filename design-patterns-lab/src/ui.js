@@ -56,6 +56,11 @@ const tasks = [
     goal: '补齐确认出票和超时解锁，阻止跳步出票与无效数量的锁座。',
     tip: '先写出 README 中的状态迁移表。用当前状态和事件查找下一状态，单独判断数量条件。锁座后可点击“模拟超时”。',
   },
+  {
+    en: 'Chain of Responsibility', file: 'chain',
+    goal: '点「模拟全部异常」再锁座。按登录、场次、座位的顺序检查，遇到第一个问题就停止。',
+    tip: '观察哪些处理器真正执行了。只取第一条错误消息，能保证后面的处理器没有被调用吗？',
+  },
 ];
 
 let notice;
@@ -173,8 +178,55 @@ function load(source) {
   $('#counter').textContent = '变更 0 次';
   $('#source').value = source;
   $('#price').textContent = money(theater.seats[0].price) + ' / 座';
+  buildFaults();
   buildSeats();
   render();
+}
+
+function buildFaults() {
+  const list = $('.fault-list');
+  list.replaceChildren();
+  for (const { id, fault } of theater.lockChecks) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = id;
+    input.onchange = () => {
+      theater.setFault(id, input.checked);
+      render();
+    };
+    label.append(input, fault);
+    list.append(label);
+  }
+}
+
+function renderPreflight() {
+  const checks = theater.lockChecks;
+  const all = checks.every(item => item.active);
+  $('.fault-controls').hidden = theater.phase !== 'selecting';
+  for (const { id, active } of checks) {
+    $(`.fault-list input[value="${id}"]`).checked = active;
+  }
+  $('#simulate').textContent = all ? '清除全部异常' : '模拟全部异常';
+  $('#simulate').onclick = () => {
+    theater.setFault('all', !all);
+    render();
+  };
+
+  const report = theater.lockReport;
+  const row = $('.check-report');
+  row.replaceChildren();
+  if (!report) return;
+  const message = document.createElement('strong');
+  message.textContent = report.reason ?? '预检通过';
+  row.classList.toggle('rejected', report.reason !== null);
+  row.append(message);
+  for (const { label, status } of report.trace) {
+    const step = document.createElement('span');
+    step.dataset.status = status;
+    step.textContent = label + ' · ' + status;
+    row.append(step);
+  }
 }
 
 function buildSeats() {
@@ -250,6 +302,7 @@ function render() {
     $(`[data-event="${event}"]`).hidden = !locked;
   }
   $('#again').hidden = phase !== 'confirmed';
+  renderPreflight();
 }
 
 $('#activity').onclick = () => {
@@ -269,8 +322,14 @@ for (const action of ['undo', 'redo', 'clear']) {
 document.querySelectorAll('[data-event]').forEach(button => {
   button.onclick = () => {
     const previous = theater.phase;
-    if (theater.send(button.dataset.event) === previous) toast('第 6 关 · 请补齐此状态迁移');
+    const next = theater.send(button.dataset.event);
     render();
+    if (button.dataset.event === 'LOCK' && theater.lockReport) {
+      $('#toast').hidden = true;
+      $('.check-report').scrollIntoView({ block: 'nearest' });
+    } else if (next === previous) {
+      toast('第 6 关 · 请补齐此状态迁移');
+    }
   };
 });
 $('#source').onchange = event => {
