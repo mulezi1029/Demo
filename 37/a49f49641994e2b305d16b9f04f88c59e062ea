@@ -1,0 +1,14 @@
+design-patterns-lab/practice/05-state.js
+  h_3876a1d87f96ce 6-25,30,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "37a49f49641994e2b305d16b9f04f88c59e062ea",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
