@@ -4,11 +4,14 @@ const chapters = require('../../guide/chapters');
 const runChecks = require('../../tests/cases');
 const patterns = require('../../src/patterns');
 
-// 同时覆盖第 7 关起步版和完成后的跟练，前六关应始终通过。
-const chainCases = runChecks(patterns, 7)[6].results;
-const passed = chainCases.filter(result => result.ok).length;
-const complete = passed === 3;
-const progress = complete ? '7 / 7 已完成' : '6 / 7 已完成';
+// 前七关保留已完成的实现，第 8 关覆盖起步版和完成后的跟练。
+let passed, complete, progress;
+test.beforeAll(async () => {
+  const group = (await runChecks(patterns, 8))[7];
+  passed = group.results.filter(result => result.ok).length;
+  complete = passed === 3;
+  progress = complete ? '8 / 8 已完成' : '7 / 8 已完成';
+});
 
 async function openLesson(page, index) {
   const lesson = page.locator('.tasks details').nth(index);
@@ -18,7 +21,7 @@ async function openLesson(page, index) {
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#progress')).toHaveText(progress);
-  await expect(page.locator('.tasks details:nth-of-type(-n+6) .num.pass')).toHaveCount(6);
+  await expect(page.locator('.tasks details:nth-of-type(-n+7) .num.pass')).toHaveCount(7);
   await expect(page.locator('#seats button')).toHaveCount(60);
 });
 
@@ -30,8 +33,8 @@ test('验证本关、提示、全部验收与练习指南不影响订单', async
   await page.getByText('验证本关').click();
   await expect(page.locator('.body .case.ok')).toHaveCount(3);
   await page.getByText('运行全部').click();
-  await expect(page.locator('dialog .case')).toHaveCount(21);
-  await expect(page.locator('dialog .case.ok')).toHaveCount(18 + passed);
+  await expect(page.locator('dialog .case')).toHaveCount(24);
+  await expect(page.locator('dialog .case.ok')).toHaveCount(21 + passed);
   await page.keyboard.press('Escape');
   await page.getByText('练习指南').click();
   await expect(page.locator('dialog')).toContainText('起步版');
@@ -64,9 +67,10 @@ const expectedTotals = [
   ['96', '96', '96', '48'],
   ['96', '96', '96', '96', '96'],
   Array(8).fill('96'),
+  Array(8).fill('96'),
 ];
 
-async function checkPreflight(page, step) {
+async function checkPreflight(page, step, remote) {
   await expect(page.locator('#counter')).toHaveText('变更 0 次');
   await expect(page.locator('#chips button')).toHaveText(['D5', 'D6']);
   if (step % 2 === 0) {
@@ -74,14 +78,19 @@ async function checkPreflight(page, step) {
     await expect(page.locator('.fault-list :checked')).toHaveCount(3 - step / 2);
     return;
   }
+  const skipped = remote ? (complete ? '未发出' : '拦截') : '未执行';
   const results = {
-    1: complete ? ['请先登录', '拦截', '未执行', '未执行'] : ['座位已被占用', '拦截', '拦截', '拦截'],
-    3: complete ? ['该场次已停售', '通过', '拦截', '未执行'] : ['座位已被占用', '通过', '拦截', '拦截'],
+    1: ['请先登录', '拦截', skipped, skipped],
+    3: ['该场次已停售', '通过', '拦截', skipped],
     5: ['座位已被占用', '通过', '通过', '拦截'],
     7: ['预检通过', '通过', '通过', '通过'],
   };
   const [reason, login, sale, seat] = results[step];
   await expect(page.locator('.check-report strong')).toHaveText(reason);
+  if (remote) {
+    const count = complete && step < 5 ? (step + 1) / 2 : 3;
+    await expect(page.locator('.check-report small')).toHaveText(`已发 ${count} 个请求`);
+  }
   await expect(page.locator('.check-report span')).toHaveText([
     '登录 · ' + login, '场次 · ' + sale, '座位 · ' + seat,
   ]);
@@ -116,12 +125,29 @@ chapters.forEach(({ name, steps }, i) => {
         await expect(page.locator('#plan')).toBeDisabled();
         await expect(page.locator('[data-event="RELEASE"]')).toHaveCount(0);
       }
-      if (i === 6) await checkPreflight(page, step);
+      if (i === 6 || i === 7) await checkPreflight(page, step, i === 7);
       const next = step === steps.length - 1 ? '结束跟练' : '下一步';
       await page.getByRole('button', { name: next, exact: true }).click();
     }
     await expect(page.locator('.tasks')).toBeVisible();
   });
+});
+
+test('等待接口时禁止重复提交，重置后旧响应不改变新订单', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T10:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T10:05:00Z'));
+  await page.locator('#async-lock').click();
+  await expect(page.locator('#async-lock')).toBeDisabled();
+  await expect(page.locator('[data-event="LOCK"]')).toBeDisabled();
+  await expect(page.locator('[data-status="请求中"]')).toHaveCount(complete ? 1 : 3);
+  await page.locator('#reset').click();
+  await page.locator('#plan').selectOption('member');
+  await page.clock.runFor(2500);
+  await expect(page.locator('.check-report')).toBeEmpty();
+  await expect(page.locator('#total')).toHaveText('¥76.80');
+  await expect(page.locator('#async-lock')).toBeEnabled();
+  await page.locator('#clear').click();
+  await expect(page.locator('#async-lock')).toBeDisabled();
 });
 
 test('手机离线版可独立使用，无需请求其他资源', async ({ page }) => {
@@ -135,6 +161,11 @@ test('手机离线版可独立使用，无需请求其他资源', async ({ page 
   });
   await page.setContent(html);
   await expect(page.locator('#progress')).toHaveText(progress);
+  await page.locator('#simulate').click();
+  await page.locator('#async-lock').click();
+  await expect(page.locator('.check-report strong')).toHaveText('请先登录');
+  await expect(page.locator('.check-report small')).toHaveText(complete ? '已发 1 个请求' : '已发 3 个请求');
+  await page.locator('#simulate').click();
   await page.getByText('锁定座位').click();
   await page.getByText('确认出票').click();
   await expect(page.locator('#phase')).toHaveText('模拟出票成功');

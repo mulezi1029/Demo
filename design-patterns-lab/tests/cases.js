@@ -1,6 +1,7 @@
 // 页面和命令行共用的行为验收。每条用例重建对象，各关互不依赖。
-function runChecks(api, only) {
+async function runChecks(api, only) {
   const groups = [];
+  const pending = [];
   let current;
   function group(name, run) {
     current = { name, results: [] };
@@ -8,11 +9,26 @@ function runChecks(api, only) {
     if (!only || groups.length === only) run();
   }
   function test(name, fn) {
+    const result = { name, ok: false };
+    current.results.push(result);
+    pending.push(evaluate(fn, result));
+  }
+  async function evaluate(fn, result) {
+    let timer;
     try {
-      fn();
-      current.results.push({ name, ok: true });
+      const value = fn();
+      if (value && typeof value.then === 'function') {
+        // 学员的 Promise 一直未完成时，其他关卡仍可正常显示。
+        const timeout = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('检查超时，请确认 Promise 能结束')), 2000);
+        });
+        await Promise.race([value, timeout]);
+      }
+      result.ok = true;
     } catch (error) {
-      current.results.push({ name, ok: false, message: String(error.message || error) });
+      result.message = String(error?.message ?? error);
+    } finally {
+      clearTimeout(timer);
     }
   }
   function equal(actual, expected) {
@@ -236,6 +252,56 @@ function runChecks(api, only) {
       equal(calls, [1, 1, 2]);
     });
   });
+  group('异步责任链', () => {
+    test('登录或场次拦截时，后续接口一次都不能发出', async () => {
+      const calls = [];
+      const check = api.createAsyncChain([
+        async req => { calls.push('登录'); return req.login ? null : '请先登录'; },
+        async () => { calls.push('场次'); return '该场次已停售'; },
+        async () => { calls.push('座位'); return '座位已被占用'; },
+      ]);
+      equal(await check({ login: false }), '请先登录');
+      equal(calls, ['登录']);
+      calls.length = 0;
+      equal(await check({ login: true }), '该场次已停售');
+      equal(calls, ['登录', '场次']);
+    });
+    test('等上一个接口返回后再发下一个，空链和全部通过返回 null', async () => {
+      const empty = api.createAsyncChain([])({});
+      if (!empty || typeof empty.then !== 'function') throw new Error('check 应返回 Promise');
+      equal(await empty, null);
+      const events = [];
+      const request = Object.freeze({ id: 42 });
+      const handler = name => async req => {
+        equal(req === request, true);
+        events.push(name + '发出');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        events.push(name + '返回');
+        return null;
+      };
+      const check = api.createAsyncChain(Object.freeze([handler('A'), handler('B')]));
+      equal(events, []);
+      equal(await check(request), null);
+      equal(events, ['A发出', 'A返回', 'B发出', 'B返回']);
+    });
+    test('接口拒绝时原样传递异常，后续请求不发出，同一条链可重试', async () => {
+      const offline = new Error('网络断开');
+      const calls = [];
+      const check = api.createAsyncChain([
+        async () => { calls.push('A'); return null; },
+        async req => { calls.push('B'); if (req.offline) throw offline; return null; },
+        async () => { calls.push('C'); return null; },
+      ]);
+      let caught;
+      try { await check({ offline: true }); } catch (error) { caught = error; }
+      if (caught !== offline) throw new Error('调用方应收到接口抛出的原始异常');
+      equal(calls, ['A', 'B']);
+      calls.length = 0;
+      equal(await check({ offline: false }), null);
+      equal(calls, ['A', 'B', 'C']);
+    });
+  });
+  await Promise.all(pending);
   return groups;
 }
 

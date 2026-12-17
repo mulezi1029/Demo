@@ -89,6 +89,55 @@ test('检查链漏写返回值时提示第 7 关，订单保持可编辑', () =>
   assert.match(app.lockReport.reason, /第 7 关.*null/);
 });
 
+test('异步预检期间阻止重复锁座和改单，全部通过后才进入 FSM', async () => {
+  let respond;
+  const pending = new Promise(resolve => { respond = resolve; });
+  const calls = [];
+  const app = createTheater(patterns, 'local', id => {
+    calls.push(id);
+    return pending;
+  });
+  const first = app.lockAsync();
+  assert.equal(app.checking, true);
+  assert.equal(app.lockReport.pending, true);
+  assert.equal(await app.lockAsync(), 'selecting');
+  assert.equal(app.send('LOCK'), 'selecting');
+  app.click('D5');
+  app.clear();
+  app.setPlan('member');
+  app.setFault('all', true);
+  assert.deepEqual(app.selected, ['D5', 'D6']);
+  assert.equal(app.total, 9600);
+  assert.equal(app.lockChecks.some(item => item.active), false);
+  respond();
+  assert.equal(await first, 'locked');
+  assert.deepEqual(calls, ['login', 'sale', 'seat']);
+  assert.equal(app.checking, false);
+  assert.equal(app.lockReport.sent, 3);
+  assert.equal(app.lockReport.pending, false);
+  assert.equal(app.send('TIMEOUT'), 'selecting');
+  assert.equal(app.lockReport, null);
+  app.clear();
+  assert.equal(await app.lockAsync(), 'selecting');
+  assert.equal(calls.length, 3);
+});
+
+test('接口拒绝后恢复编辑，原订单可以再次异步锁座', async () => {
+  let offline = true;
+  const app = createTheater(patterns, 'local', async id => {
+    if (offline && id === 'sale') throw new Error('网络断开');
+  });
+  assert.equal(await app.lockAsync(), 'selecting');
+  assert.equal(app.checking, false);
+  assert.match(app.lockReport.reason, /网络断开/);
+  assert.equal(app.lockReport.trace[1].status, '请求失败');
+  assert.equal(app.click('D6'), 'remove');
+  assert.equal(app.lockReport, null);
+  offline = false;
+  assert.equal(await app.lockAsync(), 'locked');
+  assert.deepEqual(app.selected, ['D5']);
+});
+
 test('锁定时无法改变座位、历史或票价，解锁后可以继续', () => {
   const app = createTheater(patterns);
   app.click('D6');

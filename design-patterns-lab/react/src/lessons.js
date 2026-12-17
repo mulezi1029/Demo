@@ -31,6 +31,11 @@ const details = {
     targets: ['simulate', 'LOCK', 'login', 'LOCK', 'sale', 'LOCK', 'seat', 'LOCK'],
     tip: '观察哪些处理器真正执行了。只取第一条错误消息，能保证后面的处理器没有被调用吗？',
   },
+  '08-async-chain': {
+    en: 'Async Chain',
+    targets: ['simulate', 'async-lock', 'login', 'async-lock', 'sale', 'async-lock', 'seat', 'async-lock'],
+    tip: '注意调用 handler 和等待它返回的区别。创建一组 Promise 时，已经发出了几个请求？',
+  },
 };
 
 export const lessons = chapters.map(chapter => ({ ...chapter, ...details[chapter.file] }));

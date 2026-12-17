@@ -26,7 +26,7 @@
     </div>
   </header>
   <main class="wrap">
-    <section class="card theater" aria-label="模拟影院选座">
+    <fieldset class="card theater" aria-label="模拟影院选座">
       <div class="poster">
         <div><i data-icon="film"></i>星河影院<span> / </span> 1 号厅</div>
         <h1>星海漫游</h1>
@@ -99,11 +99,14 @@
         <div class="fault-controls">
           <strong>锁座预检</strong>
           <div class="fault-list"></div>
-          <button id="simulate"></button>
+          <div class="fault-actions">
+            <button id="simulate"></button>
+            <button id="async-lock">异步锁座</button>
+          </div>
         </div>
         <div class="check-report" role="status"></div>
       </section>
-    </section>
+    </fieldset>
     <aside>
       <section class="card tasks">
         <div class="task-head">
@@ -135,6 +138,7 @@
   <script src="practice/05-state.js"></script>
   <script src="practice/06-fsm.js"></script>
   <script src="practice/07-chain.js"></script>
+  <script src="practice/08-async-chain.js"></script>
   <script src="src/patterns.js"></script>
   <script src="src/theater.js"></script>
   <script src="tests/cases.js"></script>

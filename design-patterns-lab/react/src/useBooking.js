@@ -15,8 +15,8 @@ function snapshot(model, source) {
   const seats = model.seats.map(seat => ({
     ...seat, picked: selected.includes(seat.id), label: model.label(seat.id),
   }));
-  const { lockChecks, lockReport } = model;
-  return { model, source, seats, selected, phase, plan, total, canUndo, canRedo, lockChecks, lockReport };
+  const { lockChecks, lockReport, checking } = model;
+  return { model, source, seats, selected, phase, plan, total, canUndo, canRedo, lockChecks, lockReport, checking };
 }
 
 function newOrder(source) {
@@ -60,8 +60,17 @@ export function useBooking(notify) {
     }
   }
 
+  function lockAsync() {
+    notify();
+    return model.lockAsync(() => {
+      const next = snapshot(model, source);
+      // 重置场景或重启跟练时，旧订单的响应不能替换新订单。
+      setOrder(current => current.model === model ? next : current);
+    });
+  }
+
   return {
-    ...view, source, count, records, reset,
+    ...view, source, count, records, reset, lockAsync,
     chooseSource: next => reset(next, '已切换票源，重新开始选座'),
     choosePlan: plan => run(() => model.setPlan(plan)),
     click: id => run(() => reasons[model.click(id)]),

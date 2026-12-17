@@ -1,6 +1,6 @@
 # Pattern Lab · 影院选座 React 版
 
-用 React 19 运行同一套影院选座练习。七关共 21 个行为用例和 30 个手动操作步骤。订单、票源和出票均在本地模拟。
+用 React 19 运行同一套影院选座练习。八关共 24 个行为用例和 38 个手动操作步骤。订单、票源和出票均在本地模拟。
 
 ## 在本地启动
 
@@ -16,6 +16,13 @@ npm run dev
 
 在同一目录运行 `npm run build` 会生成可双击打开的 **`dist/index.html`**。这一个文件包含 React、样式、海报和练习代码，离线也能用。修改源码后需要重新构建才会更新离线版。
 
+## 第 8 关 · 异步责任链
+
+1. 展开「异步责任链」并点「开始跟练」。在锁座预检区点「模拟全部异常」，再点旁边的「异步锁座」。上方的「锁定座位」仍走第 7 关。
+2. 留意「请求中」和已发请求数。起步版同时发出 3 个请求，最终提示「请先登录」。目标是只发出 1 个请求，场次和座位都显示「未发出」。
+3. 依次取消「未登录」「场次停售」「座位被占」，每次再点「异步锁座」。目标请求数依次为 2、3、3。同一时刻只有一个接口在等待响应，全部通过才锁座。
+4. 只改 [practice/08-async-chain.js](../practice/08-async-chain.js)。保存后点「验证本关」，或在本目录运行 `node ../check.js 8`。验收还会模拟接口抛错。
+
 ## 第 7 关 · 责任链模式
 
 1. 展开「责任链模式」，点「开始跟练」。初始订单为自营票源、标准票、D5 和 D6，合计 ¥96。
@@ -25,11 +32,11 @@ npm run dev
 
 跟练中的「上一步」「下一步」只切换说明，实际操作由你完成。「从头开始」重置当前订单并回到第一步。页面上的完成数根据代码验收结果计算。
 
-这个分支保留了前六关的实现，第 7 关留给你完成。想从头练习，可以在单独的副本中用[最初的六个练习模板](https://github.com/mulezi1029/Demo/tree/c363bbe239c8024f371c4ce0c301803164079568/design-patterns-lab/practice)替换前六个文件，保留 `07-chain.js`。
+这个分支保留了前七关的实现，第 8 关留给你完成。想从头练习，可以在单独的副本中用[最初的六个练习模板](https://github.com/mulezi1029/Demo/tree/c363bbe239c8024f371c4ce0c301803164079568/design-patterns-lab/practice)替换前六个文件，保留 `07-chain.js` 和 `08-async-chain.js`。
 
 ## 从 React 组件追到设计模式
 
-两版共用 [practice/](../practice/) 中的七个文件。改动会在两版生效。业务规则、输入示例与各关要求见[原版练习说明](../README.md#七个需求)。
+两版共用 [practice/](../practice/) 中的八个文件。改动会在两版生效。业务规则、输入示例与各关要求见[原版练习说明](../README.md#八个需求)。
 
 | 想观察的行为 | React 入口 | 对应练习 |
 | --- | --- | --- |
@@ -40,6 +47,7 @@ npm run dev
 | D5 锁定时给出提示，解锁后可取消 | [SeatMap](src/Cinema.jsx) 的座位按钮 | [状态模式](../practice/05-state.js) |
 | 超时保留选座，出票后结束订单 | [Checkout](src/Cinema.jsx) 发出的订单事件 | [有限状态机](../practice/06-fsm.js) |
 | 遇到第一项异常就停止，后续规则显示未执行 | [Preflight](src/Cinema.jsx) 展示的预检记录 | [责任链模式](../practice/07-chain.js) |
+| 登录接口失败后，场次和座位接口都不发出 | [useBooking](src/useBooking.js) 的 `lockAsync` 与预检记录 | [异步责任链](../practice/08-async-chain.js) |
 
 ### 为什么既有快照又有订阅？
 
@@ -54,10 +62,10 @@ npm run dev
 在 `design-patterns-lab/react/` 目录执行。
 
 ```bash
-npm test                          # 8 项基础测试和 21 项行为验收
-node ../check.js 7                # 单独跑第 7 关
+npm test                          # 10 项基础测试和 24 项行为验收
+node ../check.js 8                # 单独跑第 8 关
 npx playwright install chromium   # 首次运行浏览器测试时安装
-npm run test:e2e                  # 构建后检查七关跟练、订阅、弹窗与离线版
+npm run test:e2e                  # 构建后检查八关跟练、订阅、弹窗与离线版
 ```
 
-第 7 关起步时有 3 项行为验收待完成，`npm test` 会返回退出码 1。浏览器测试覆盖起步版和完成版的交互，会自行启动本地测试服务，使用端口 4173。如已安装 Chromium，可用环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定可执行文件路径。
+第 8 关起步时有 3 项行为验收待完成，`npm test` 会返回退出码 1。浏览器测试覆盖起步版和完成版的交互，会自行启动本地测试服务，使用端口 4173。如已安装 Chromium，可用环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定可执行文件路径。

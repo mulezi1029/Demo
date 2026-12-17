@@ -31,7 +31,7 @@ function Lesson({ lesson, group, onCheck, onStart }) {
       <p>{lesson.goal}</p>
       <div className="path"><CodeXml /><code>practice/{lesson.file}.js</code></div>
       <div className="actions">
-        <button className="primary" onClick={() => { onCheck(); setShowResults(true); }}>
+        <button className="primary" onClick={async () => { await onCheck(); setShowResults(true); }}>
           <Play />验证本关
         </button>
         <button className="practice" title="从初始订单开始跟练" onClick={onStart}>
@@ -47,7 +47,7 @@ function Lesson({ lesson, group, onCheck, onStart }) {
   );
 }
 
-function Walkthrough({ guide, onGuide }) {
+function Walkthrough({ guide, onGuide, checking }) {
   const { lesson, index } = guide;
   const step = lesson.steps[index];
   const last = index === lesson.steps.length - 1;
@@ -76,8 +76,8 @@ function Walkthrough({ guide, onGuide }) {
           <p><strong>完成后</strong>{step.after}</p>
         </div>
         <div className="walk-nav">
-          <button disabled={index === 0} onClick={() => onGuide({ lesson, index: index - 1 })}>上一步</button>
-          <button className="primary" onClick={() => onGuide(last ? null : { lesson, index: index + 1 })}>
+          <button disabled={checking || index === 0} onClick={() => onGuide({ lesson, index: index - 1 })}>上一步</button>
+          <button className="primary" disabled={checking} onClick={() => onGuide(last ? null : { lesson, index: index + 1 })}>
             {last ? '结束跟练' : '下一步'} <ArrowRight />
           </button>
         </div>
@@ -86,25 +86,36 @@ function Walkthrough({ guide, onGuide }) {
   );
 }
 
-export default function Exercises({ guide, onGuide }) {
-  const [groups, setGroups] = useState(() => runChecks(patterns));
-  const [active, setActive] = useState(() => Math.max(0, groups.findIndex(g => !passed(g))));
+export default function Exercises({ guide, onGuide, checking }) {
+  const [groups, setGroups] = useState(null);
+  const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    runChecks(patterns).then(results => {
+      if (cancelled) return;
+      setGroups(results);
+      setActive(Math.max(0, results.findIndex(g => !passed(g))));
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (!groups) return <section className="card task-head" role="status">验收中…</section>;
   const progress = `${groups.filter(passed).length} / ${groups.length} 已完成`;
 
-  function check(index) {
-    const result = runChecks(patterns, index + 1)[index];
-    setGroups(groups.map((group, i) => i === index ? result : group));
+  async function check(index) {
+    const result = (await runChecks(patterns, index + 1))[index];
+    setGroups(current => current.map((group, i) => i === index ? result : group));
   }
 
-  if (guide) return <Walkthrough guide={guide} onGuide={onGuide} />;
+  if (guide) return <Walkthrough guide={guide} onGuide={onGuide} checking={checking} />;
 
   return (
     <section className="card tasks" aria-label="练习任务">
       <div className="task-head">
         <h2>练习任务</h2>
         <span id="progress" aria-live="polite">{progress}</span>
-        <button id="verify-all" onClick={() => { setGroups(runChecks(patterns)); setShowAll(true); }}>
+        <button id="verify-all" onClick={async () => { setGroups(await runChecks(patterns)); setShowAll(true); }}>
           <Play />运行全部
         </button>
       </div>

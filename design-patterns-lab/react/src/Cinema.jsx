@@ -154,14 +154,21 @@ function Preflight({ order, target }) {
               </label>
             ))}
           </div>
-          <button id="simulate" data-spot={target === 'simulate'} onClick={() => setFault('all', !all)}>
-            {all ? '清除全部异常' : '模拟全部异常'}
-          </button>
+          <div className="fault-actions">
+            <button id="simulate" data-spot={target === 'simulate'} onClick={() => setFault('all', !all)}>
+              {all ? '清除全部异常' : '模拟全部异常'}
+            </button>
+            <button id="async-lock" data-spot={target === 'async-lock'}
+              disabled={!order.selected.length} onClick={order.lockAsync}>
+              {order.checking ? '检查中…' : '异步锁座'}
+            </button>
+          </div>
         </div>
       )}
       <div className={lockReport?.reason ? 'check-report rejected' : 'check-report'} role="status" ref={report}>
         {lockReport && <>
-          <strong>{lockReport.reason ?? '预检通过'}</strong>
+          <strong>{lockReport.pending ? '正在预检' : lockReport.reason ?? '预检通过'}</strong>
+          {lockReport.sent !== undefined && <small>已发 {lockReport.sent} 个请求</small>}
           {lockReport.trace.map(({ label, status }) => (
             <span key={label} data-status={status}>{label} · {status}</span>
           ))}
@@ -173,7 +180,7 @@ function Preflight({ order, target }) {
 
 export default function Cinema({ order, target }) {
   return (
-    <section className="card theater" aria-label="模拟影院选座">
+    <fieldset className="card theater" aria-label="模拟影院选座" disabled={order.checking}>
       <div className="poster">
         <div><Film />星河影院 <span>/</span> 1 号厅</div>
         <h1>星海漫游</h1>
@@ -183,6 +190,6 @@ export default function Cinema({ order, target }) {
       <SeatMap order={order} target={target} />
       <Checkout order={order} target={target} />
       <Preflight order={order} target={target} />
-    </section>
+    </fieldset>
   );
 }

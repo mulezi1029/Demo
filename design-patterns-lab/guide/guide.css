@@ -30,7 +30,7 @@ article, aside { border-radius: 16px; border: 1px solid #dee1ed; background: whi
 .cap { border-top: 1px solid #e6e6ef; padding: 11px 20px; gap: 8px; }
 .cap b { color: #4139ab; white-space: nowrap; }
 aside { padding: 21px 22px; }
-.meta { color: #5c46d6; gap: 7px; justify-content: space-between; font-weight: 600; }
+.meta { color: #5c46d6; gap: 2px 7px; flex-wrap: wrap; justify-content: space-between; font-weight: 600; }
 code { font: 13px ui-monospace,Menlo,monospace; color: #565c72; }
 h2 { font-size: 21px; margin: 8px 0 5px; line-height: 1.5; }
 .goal { color: #5e657e; font-size: 14px; }
@@ -57,14 +57,14 @@ footer a { color: #5541cc; }
 @media (min-width: 961px) {
   #steps:has(button:nth-child(8)) { gap: 2px; margin: 9px 0; }
   #steps:has(button:nth-child(8)) button { padding-block: 3px; }
+  #steps:has(button:nth-child(8)) ~ .result { padding-block: 6px; }
 }
 
 @media (max-width: 960px) {
   .wrap { width: 94%; max-width: 740px; }
   main { grid-template-columns: 1fr; gap: 12px; }
-  nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 10px 0; }
+  nav { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin: 10px 0; }
   nav button { font-size: 14px; padding: 6px 0; }
-  nav button:last-child { grid-column: 1 / -1; }
   header .wrap, footer { flex-wrap: wrap; gap: 6px; }
   header { padding: 10px 0; }
   header p { width: 100%; margin: 0; }
@@ -80,7 +80,9 @@ footer a { color: #5541cc; }
   footer { display: block; }
   footer span { display: block; }
 }
-@media (max-width: 360px) {
+@media (max-width: 460px) {
+  h2 { font-size: 18px; }
+  nav { grid-template-columns: repeat(2, 1fr); }
   nav button { font-size: 13px; }
   nav span { margin-right: 5px; font-size: 12px; }
 }

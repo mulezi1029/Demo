@@ -102,6 +102,8 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
 .primary:hover:not(:disabled) { color: white; background: #4d38d1; }
 #lock-info { margin-top: 16px; color: var(--accent); gap: 14px; }
 #phase { margin-right: auto; }
+.theater { margin: 0; min-width: 0; padding: 0; }
+.theater:disabled button:disabled:not(#async-lock) { opacity: .75; }
 .preflight {
   container-type: inline-size;
   padding: 12px clamp(14px, 2.1vw, 28px);
@@ -115,6 +117,7 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
   gap: 14px;
 }
 .fault-controls, .check-report { justify-content: space-between; }
+.fault-actions { display: flex; gap: 9px; white-space: nowrap; }
 .fault-list label {
   gap: 6px;
   min-height: 30px;
@@ -126,7 +129,12 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
 .fault-list label:has(:checked) { color: #5338ca; }
 #simulate { color: var(--accent); padding: 6px 10px; background: #edeaff; font-weight: 600; }
 #simulate:hover { background: #e5e0ff; }
+#async-lock { padding: 5px 12px; color: #503aca; background: white; border: 1px solid #bcb4fb; font-weight: 600; }
+#async-lock:hover:not(:disabled) { background: #f1efff; }
 .check-report { gap: 8px; min-height: 28px; scroll-margin-block: 16px; color: var(--green); }
+.check-report strong { overflow-wrap: anywhere; }
+.check-report small { color: #503aca; font-size: inherit; white-space: nowrap; font-weight: 600; }
+.theater:disabled .check-report strong, .check-report [data-status="请求中"] { color: #563ed6; }
 .check-report:empty { display: none; }
 .fault-controls:not([hidden]) + .check-report:not(:empty) {
   margin-top: 10px;
@@ -136,12 +144,20 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
 .check-report span { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .check-report span + span::before { content: '→'; color: #878aa4; }
 .check-report.rejected strong, .check-report [data-status="拦截"] { color: #b43536; }
-.check-report [data-status="未执行"] { color: var(--muted); }
-@container (max-width: 510px) {
+.check-report [data-status="未执行"], .check-report [data-status="未发出"] { color: var(--muted); }
+@container (max-width: 555px) {
   .fault-controls, .check-report { flex-wrap: wrap; row-gap: 5px; font-size: 12px; }
   .fault-list { order: 1; width: 100%; justify-content: space-between; gap: 4px; }
   .check-report strong { width: 100%; }
+  .check-report:has(small) strong { width: 50%; }
+  .check-report:has(small) small { width: 46%; text-align: right; }
+  .fault-actions { gap: 6px; }
+  #simulate, #async-lock { padding-inline: 7px; }
   .check-report, .check-report span { gap: 4px; }
+}
+@container (max-width: 295px) {
+  .fault-controls { column-gap: 4px; }
+  .check-report span { font-size: 11px; gap: 2px; }
 }
 .task-head { gap: 12px; padding: 22px 24px; border-bottom: 1px solid var(--border); }
 h2 { font-size: 19px; letter-spacing: .5px; }
@@ -257,6 +273,6 @@ dialog::backdrop { background: #11183666; }
   .order { padding-block: 14px 16px; }
   .checkout { margin-top: 12px; }
   .task-head { padding-block: 18px; }
-  summary { min-height: 56px; }
+  summary { min-height: 53px; }
   .activity { height: 56px; }
 }

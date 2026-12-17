@@ -15,6 +15,7 @@ function Help() {
       <p><strong>3　查看代码，验证行为</strong><br />
         两版共用 <code>practice/</code> 中的代码。保存后点「验证本关」，或在 React 目录运行 <code>npm test</code>。
         第 7 关请观察锁座预检中的「通过」「拦截」和「未执行」。
+        第 8 关用「异步锁座」，观察模拟接口的请求数和发出顺序。
         已完成关数由实际验收结果决定，跟练不会改变它。</p>
       <p>所有票源、选座和出票都在本地模拟，不会产生真实订单。</p>
     </>
@@ -75,7 +76,7 @@ export default function App() {
       <main className={guide ? 'wrap guiding' : 'wrap'}>
         <Cinema order={order} target={target} />
         <aside>
-          <Exercises guide={guide} onGuide={changeGuide} />
+          <Exercises guide={guide} onGuide={changeGuide} checking={order.checking} />
           <button className="card activity" data-spot={target === 'activity'} onClick={() => setDialog('records')}>
             <Activity /><span>选座记录</span><small id="counter">变更 {order.count} 次</small>
             <ChevronRight />

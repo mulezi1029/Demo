@@ -61,6 +61,11 @@ const tasks = [
     goal: '点「模拟全部异常」再锁座。按登录、场次、座位的顺序检查，遇到第一个问题就停止。',
     tip: '观察哪些处理器真正执行了。只取第一条错误消息，能保证后面的处理器没有被调用吗？',
   },
+  {
+    en: 'Async Chain', file: 'async-chain',
+    goal: '点「模拟全部异常」，再点「异步锁座」。登录失败时只能发出 1 个请求，后两项显示「未发出」。',
+    tip: '注意调用 handler 和等待它返回的区别。创建一组 Promise 时，已经发出了几个请求？',
+  },
 ];
 
 let notice;
@@ -106,7 +111,8 @@ function resultsFor(group) {
   return box;
 }
 
-let checks = runChecks(patterns);
+let checks = [];
+let firstPending = 0;
 function progress() {
   let passed = 0;
   checks.forEach((group, index) => {
@@ -120,8 +126,7 @@ function progress() {
   $('#progress').textContent = `${passed} / ${tasks.length} 已完成`;
 }
 
-const firstPending = Math.max(0, checks.findIndex(group => group.results.some(result => !result.ok)));
-tasks.forEach((task, index) => {
+function buildTask(task, index) {
   const item = document.createElement('details');
   item.name = 'task';
   item.id = 'task-' + index;
@@ -145,17 +150,31 @@ tasks.forEach((task, index) => {
     tip.hidden = !tip.hidden;
     hint.setAttribute('aria-expanded', String(!tip.hidden));
   };
-  item.querySelector('.primary').onclick = () => {
-    checks[index] = runChecks(patterns, index + 1)[index];
+  const verify = item.querySelector('.primary');
+  verify.onclick = async () => {
+    verify.disabled = true;
+    checks[index] = (await runChecks(patterns, index + 1))[index];
     item.querySelector('.feedback').replaceChildren(resultsFor(checks[index]));
     progress();
+    verify.disabled = false;
   };
   $('#list').append(item);
-});
-progress();
+}
 
-$('#verify-all').onclick = () => {
-  checks = runChecks(patterns);
+$('#verify-all').disabled = true;
+$('#progress').textContent = '验收中…';
+runChecks(patterns).then(groups => {
+  checks = groups;
+  firstPending = Math.max(0, checks.findIndex(group => group.results.some(result => !result.ok)));
+  tasks.forEach(buildTask);
+  progress();
+  $('#verify-all').disabled = false;
+});
+
+$('#verify-all').onclick = async () => {
+  $('#verify-all').disabled = true;
+  checks = await runChecks(patterns);
+  $('#verify-all').disabled = false;
   progress();
   const content = showDialog('全部验收 · ' + $('#progress').textContent);
   for (const group of checks) {
@@ -203,6 +222,9 @@ function buildFaults() {
 function renderPreflight() {
   const checks = theater.lockChecks;
   const all = checks.every(item => item.active);
+  $('.theater').disabled = theater.checking;
+  $('#async-lock').disabled = theater.selected.length === 0;
+  $('#async-lock').textContent = theater.checking ? '检查中…' : '异步锁座';
   $('.fault-controls').hidden = theater.phase !== 'selecting';
   for (const { id, active } of checks) {
     $(`.fault-list input[value="${id}"]`).checked = active;
@@ -218,9 +240,14 @@ function renderPreflight() {
   row.replaceChildren();
   if (!report) return;
   const message = document.createElement('strong');
-  message.textContent = report.reason ?? '预检通过';
+  message.textContent = report.pending ? '正在预检' : report.reason ?? '预检通过';
   row.classList.toggle('rejected', report.reason !== null);
   row.append(message);
+  if (report.sent !== undefined) {
+    const count = document.createElement('small');
+    count.textContent = '已发 ' + report.sent + ' 个请求';
+    row.append(count);
+  }
   for (const { label, status } of report.trace) {
     const step = document.createElement('span');
     step.dataset.status = status;
@@ -332,6 +359,16 @@ document.querySelectorAll('[data-event]').forEach(button => {
     }
   };
 });
+$('#async-lock').onclick = () => {
+  $('#toast').hidden = true;
+  const current = theater;
+  current.lockAsync(() => {
+    if (theater !== current) return; // 重置后忽略旧订单的响应。
+    if (current.checking) renderPreflight();
+    else render();
+    $('.check-report').scrollIntoView({ block: 'nearest' });
+  });
+};
 $('#source').onchange = event => {
   const source = event.target.value;
   try {

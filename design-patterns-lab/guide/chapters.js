@@ -259,6 +259,69 @@ const chapters = [
       },
     ],
   },
+  {
+    name: '异步责任链', file: '08-async-chain',
+    title: '登录失败，为什么还查座位？',
+    goal: '点「模拟全部异常」，再点「异步锁座」。登录失败时只能发出 1 个请求，后两项显示「未发出」。',
+    steps: [
+      {
+        action: '点「模拟全部异常」',
+        before: '三个异常都已勾选。下一步用旁边的「异步锁座」，上方「锁定座位」仍是第 7 关的同步检查。',
+        after: '只勾选条件不会发出请求。观察下一步有几个接口同时处于「请求中」。',
+        rect: [42.307, 87.443, 8.168, 3.823],
+        images: { start: '08-ready.jpg', before: '08-all.jpg', after: '08-all.jpg' },
+      },
+      {
+        action: '点「异步锁座」，等登录结果',
+        before: '提示「请先登录」，但一次发出了 3 个请求。场次和座位已经被查询。',
+        after: '同样提示「请先登录」。只发 1 个请求，场次和座位都显示「未发出」。',
+        rect: [51.225, 87.443, 6.501, 3.823],
+        images: { start: '08-all.jpg', before: '08-login-before.jpg', after: '08-login-after.jpg' },
+      },
+      {
+        action: '取消勾选「未登录」',
+        before: '上次记录消失。场次停售和座位被占仍勾选。',
+        after: '准备在同一订单重试。登录接口仍应第一个被调用。',
+        rect: [16.66, 87.534, 5.001, 3.641],
+        images: { start: '08-login-after.jpg', before: '08-two.jpg', after: '08-two.jpg' },
+      },
+      {
+        action: '再点「异步锁座」，等场次结果',
+        before: '提示「该场次已停售」，仍发出 3 个请求。',
+        after: '登录通过后才查询场次。场次拦截，座位未发出，共 2 个请求。',
+        rect: [51.225, 87.443, 6.501, 3.823],
+        images: { start: '08-two.jpg', before: '08-sale-before.jpg', after: '08-sale-after.jpg' },
+      },
+      {
+        action: '取消勾选「场次停售」',
+        before: '只留下「座位被占」。',
+        after: '下一次三个接口都要调用，留意各自进入「请求中」的时间。',
+        rect: [22.828, 87.534, 6.085, 3.641],
+        images: { start: '08-sale-after.jpg', before: '08-one.jpg', after: '08-one.jpg' },
+      },
+      {
+        action: '点「异步锁座」，观察请求顺序',
+        before: '三项同时显示「请求中」，最终提示「座位已被占用」。',
+        after: '同一时刻只有一项显示「请求中」。等登录和场次分别通过，才发第 3 个请求。座位拦截。',
+        rect: [51.225, 87.443, 6.501, 3.823],
+        images: { start: '08-one.jpg', before: '08-wait-before.jpg', after: '08-wait-after.jpg' },
+      },
+      {
+        action: '等检查结束，取消「座位被占」',
+        before: '已关闭所有模拟异常，座位仍可编辑。',
+        after: '三个异常都已排除。D5、D6 仍然选中，订单保持 ¥96。',
+        rect: [30.079, 87.534, 6.085, 3.641],
+        images: { start: '08-seat.jpg', before: '08-ready.jpg', after: '08-ready.jpg' },
+      },
+      {
+        action: '点「异步锁座」，等全部通过',
+        before: '三个请求一起发出，最终能锁座。只看最终订单看不出调用顺序。',
+        after: '依次发出 3 个请求，全部通过后才锁座。可点「模拟超时」后重试。',
+        rect: [51.225, 87.443, 6.501, 3.823],
+        images: { start: '08-ready.jpg', before: '08-ok.jpg', after: '08-ok.jpg' },
+      },
+    ],
+  },
 ];
 
 // React 版复用每一步的操作、起步版现象和完成后的预期。

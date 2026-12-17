@@ -27,7 +27,12 @@ const lockRules = [
   { id: 'seat', label: '座位', fault: '座位被占', error: '座位已被占用' },
 ];
 
-function createTheater(api, source = 'local') {
+// 本地模拟接口延迟，测试可以手动控制每次响应的时机。
+function waitForResponse() {
+  return new Promise(resolve => setTimeout(resolve, 550));
+}
+
+function createTheater(api, source = 'local', wait = waitForResponse) {
   const seats = api.adaptSeats(source, inventory(source));
   if (!Array.isArray(seats) || seats.length !== 60 ||
       seats.some(s => typeof s.id !== 'string' || !Number.isInteger(s.price) || typeof s.sold !== 'boolean')) {
@@ -42,6 +47,8 @@ function createTheater(api, source = 'local') {
   let plan = 'standard';
   const faults = new Set();
   let report = null;
+  let checking = false;
+  const editable = () => phase === 'selecting' && !checking;
 
   // 检查链
   const handlers = lockRules.map(rule => request => {
@@ -50,6 +57,7 @@ function createTheater(api, source = 'local') {
     return blocked ? rule.error : null;
   });
   const checkLock = api.createChain(handlers);
+  const checkRemote = api.createAsyncChain(lockRules.map(rule => request => request.query(rule)));
 
   function preflight() {
     // 只记录真正被调用的处理器，不能根据最终提示推测执行过程。
@@ -70,6 +78,58 @@ function createTheater(api, source = 'local') {
       ? result : '第 7 关请返回 null 或非空字符串';
     report = { reason, trace };
     return reason === null;
+  }
+
+  // 第 8 关记录接口真正被调用的时刻。发出请求就计数，即使最后只显示首个错误。
+  async function lockAsync(onProgress = () => {}) {
+    if (!editable() || !selected.length) return phase;
+    checking = true;
+    const trace = lockRules.map(({ label }) => ({ label, status: '未发出' }));
+    let sent = 0;
+    let finished = false;
+    function publish(reason = null) {
+      report = { reason, sent, pending: !finished, trace: trace.map(step => ({ ...step })) };
+      onProgress();
+    }
+    async function query(rule) {
+      const step = trace[lockRules.indexOf(rule)];
+      sent++;
+      step.status = '请求中';
+      publish();
+      try {
+        await wait(rule.id);
+        const blocked = faults.has(rule.id);
+        step.status = blocked ? '拦截' : '通过';
+        return blocked ? rule.error : null;
+      } catch (error) {
+        step.status = '请求失败';
+        throw error;
+      } finally {
+        // 并发起步版可能有晚到的响应，不能覆盖最终结果或下一轮检查。
+        if (!finished) publish();
+      }
+    }
+    publish();
+    let reason;
+    try {
+      const result = await checkRemote({ query });
+      reason = result === null || (typeof result === 'string' && result.length > 0)
+        ? result : '第 8 关请返回 null 或非空字符串';
+      if (reason === null) {
+        phase = api.transition(phase, 'LOCK', selected.length);
+        syncStates();
+      }
+    } catch (error) {
+      reason = '接口失败 · ' + String(error?.message ?? error);
+    } finally {
+      checking = false;
+      finished = true;
+      for (const step of trace) {
+        if (step.status === '请求中') step.status = '已发出';
+      }
+      publish(reason);
+    }
+    return phase;
   }
 
   function syncStates() {
@@ -106,13 +166,15 @@ function createTheater(api, source = 'local') {
     seats,
     get selected() { return [...selected]; },
     get phase() { return phase; },
+    get checking() { return checking; },
+    lockAsync,
     get plan() { return plan; },
     get lockChecks() {
       return lockRules.map(({ id, fault }) => ({ id, fault, active: faults.has(id) }));
     },
     get lockReport() { return report; },
     setFault(id, active) {
-      if (phase !== 'selecting') return;
+      if (!editable()) return;
       for (const rule of lockRules) {
         if (id !== 'all' && id !== rule.id) continue;
         if (active) faults.add(rule.id);
@@ -121,17 +183,18 @@ function createTheater(api, source = 'local') {
       report = null;
     },
     get total() { return total(plan); },
-    get canUndo() { return phase === 'selecting' && history.canUndo; },
-    get canRedo() { return phase === 'selecting' && history.canRedo; },
+    get canUndo() { return editable() && history.canUndo; },
+    get canRedo() { return editable() && history.canRedo; },
     subscribe: fn => changes.subscribe(fn),
     label: id => states.get(id).label,
     setPlan(ticket) {
-      if (phase !== 'selecting') return;
+      if (!editable()) return;
       total(ticket); // 确认新策略可用，再切换票种。
       report = null;
       plan = ticket;
     },
     click(id) {
+      if (checking) return 'disabled';
       const intent = states.get(id).click(selected.length >= 4);
       if (phase !== 'selecting') {
         return selected.includes(id) ? intent : 'disabled';
@@ -141,11 +204,12 @@ function createTheater(api, source = 'local') {
       return intent;
     },
     clear() {
-      if (phase === 'selecting' && selected.length) change([]);
+      if (editable() && selected.length) change([]);
     },
     undo() { if (this.canUndo) history.undo(); },
     redo() { if (this.canRedo) history.redo(); },
     send(event) {
+      if (checking) return phase;
       if (phase === 'selecting' && event === 'LOCK' && selected.length && !preflight()) {
         return phase;
       }
