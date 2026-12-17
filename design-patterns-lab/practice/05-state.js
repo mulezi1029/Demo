@@ -27,9 +27,15 @@ function createSeat(initial, extra = {}) {
   return {
     setState(next) { state = next; },
     get label() {
+      if (!Object.hasOwn(stateMap, state)) {
+        throw new RangeError('还没有这个状态的文案');
+      }
       return stateMap[state].label;
     },
     click(full) {
+      if (!Object.hasOwn(stateMap, state)) {
+        throw new RangeError('还没有这个状态的点击行为');
+      }
       return stateMap[state].click(full);
     },
   };
