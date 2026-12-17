@@ -1,0 +1,149 @@
+import { Fragment } from 'react';
+import {
+  ArrowRight, Check, ChevronDown, CircleCheck, Database, Film, LockKeyhole,
+  Redo2, Ticket, Undo2, X,
+} from 'lucide-react';
+
+const money = cents => '¥' + (cents / 100).toFixed(2).replace(/\.00$/, '');
+
+function Toolbar({ order, target }) {
+  return (
+    <div className="toolbar">
+      <div className="source">
+        <label className="select" data-spot={target === 'source'}>
+          <i><Database size={16} /></i>
+          <select id="source" aria-label="票源" value={order.source}
+            disabled={order.phase !== 'selecting'} onChange={e => order.chooseSource(e.target.value)}>
+            <option value="local">自营票源</option>
+            <option value="partner">合作票源</option>
+          </select>
+          <i><ChevronDown /></i>
+        </label>
+        <span id="price">{money(order.seats[0].price)} / 座</span>
+      </div>
+      <div className="history">
+        <button aria-label="撤销" title="撤销" disabled={!order.canUndo} onClick={order.undo}
+          data-spot={target === 'undo'}><Undo2 /><span>撤销</span></button>
+        <button aria-label="重做" title="重做" disabled={!order.canRedo} onClick={order.redo}
+          data-spot={target === 'redo'}><Redo2 /><span>重做</span></button>
+      </div>
+    </div>
+  );
+}
+
+function SeatMap({ order, target }) {
+  const editable = order.phase === 'selecting';
+  return (
+    <div className="hall">
+      <div className="screen">
+        <svg viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="wash" x2="0" y2="1">
+              <stop stopColor="#cbc6ff" /><stop offset="1" stopColor="#fafaff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M4 15Q210 -10 416 15L388 42H32Z" fill="url(#wash)" />
+          <path d="M4 15Q210 -10 416 15" stroke="#a59cf8" fill="none" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+        <span>银幕中央</span>
+      </div>
+      <div id="seats" role="group" aria-label="选择座位，每次最多四座">
+        {order.seats.map(({ id, label, picked, sold, price }) => {
+          const row = id[0];
+          const number = Number(id.slice(1));
+          const title = `${id} · ${label} · ${money(price)}`;
+          return (
+            <Fragment key={id}>
+              {number === 1 && <span className="row">{row}</span>}
+              {(number === 4 || number === 8) && <span aria-hidden="true" />}
+              <button className={`chair ${picked ? 'picked' : sold ? 'sold' : ''}`}
+                data-id={id} data-spot={target === id} title={title} aria-label={title}
+                aria-pressed={picked} aria-disabled={!editable || sold} onClick={() => order.click(id)}>
+                {picked ? (editable ? <Check /> : <LockKeyhole />) : sold ? <X /> : number}
+              </button>
+              {number === 10 && <span className="row">{row}</span>}
+            </Fragment>
+          );
+        })}
+      </div>
+      <div className="legend">
+        <span><i className="chair" />可选</span>
+        <span><i className="chair picked" />{editable ? '已选' : '已锁定'}</span>
+        <span><i className="chair sold" />已售</span>
+      </div>
+    </div>
+  );
+}
+
+function Checkout({ order, target }) {
+  const { selected, phase } = order;
+  const editable = phase === 'selecting';
+  const locked = phase === 'locked';
+  return (
+    <div className="order">
+      <div className="selection">
+        <span id="count">已选 <strong>{selected.length}</strong> / 4</span>
+        <div id="chips">
+          {selected.map(id => (
+            <button key={id} disabled={!editable} aria-label={editable ? '取消 ' + id : id}
+              onClick={() => order.click(id)}>{id}{editable && <X size={13} />}</button>
+          ))}
+        </div>
+        <button id="clear" disabled={!editable || !selected.length} onClick={order.clear}
+          data-spot={target === 'clear'}>清空</button>
+      </div>
+      <div className="checkout">
+        <label className="select" data-spot={target === 'plan'}>
+          <select id="plan" aria-label="票种" value={order.plan}
+            disabled={!editable} onChange={e => order.choosePlan(e.target.value)}>
+            <option value="standard">标准票</option>
+            <option value="member">会员票</option>
+            <option value="pair">双人票</option>
+          </select>
+          <i><ChevronDown /></i>
+        </label>
+        <div className="total" aria-live="polite">合计 <strong id="total">{money(order.total)}</strong></div>
+        {editable && (
+          <button className="primary" data-event="LOCK" data-spot={target === 'LOCK'}
+            disabled={!selected.length} onClick={() => order.send('LOCK')}>锁定座位 <ArrowRight /></button>
+        )}
+        {locked && (
+          <button className="primary" data-event="CONFIRM" data-spot={target === 'CONFIRM'}
+            onClick={() => order.send('CONFIRM')}><Ticket />确认出票</button>
+        )}
+        {phase === 'confirmed' && (
+          <button id="again" className="primary" data-spot={target === 'again'}
+            onClick={() => order.reset(order.source, '已创建新订单')}>重新选座</button>
+        )}
+      </div>
+      {!editable && (
+        <div id="lock-info">
+          <span id="phase" role="status">
+            {locked ? <><LockKeyhole />座位已锁定</> : <><CircleCheck />模拟出票成功</>}
+          </span>
+          {locked && <>
+            <button data-event="TIMEOUT" data-spot={target === 'TIMEOUT'}
+              onClick={() => order.send('TIMEOUT')}>模拟超时</button>
+            <button data-event="RELEASE" data-spot={target === 'RELEASE'}
+              onClick={() => order.send('RELEASE')}>解锁</button>
+          </>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Cinema({ order, target }) {
+  return (
+    <section className="card theater" aria-label="模拟影院选座">
+      <div className="poster">
+        <div><Film />星河影院 <span>/</span> 1 号厅</div>
+        <h1>星海漫游</h1>
+        <div>周六 19:30 <b>·</b> 2D 原版 <b>·</b> 120 分钟</div>
+      </div>
+      <Toolbar order={order} target={target} />
+      <SeatMap order={order} target={target} />
+      <Checkout order={order} target={target} />
+    </section>
+  );
+}

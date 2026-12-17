@@ -1,0 +1,31 @@
+import chapters from '../../guide/chapters';
+
+// 操作图解中每一步对应的真实控件或座位号。说明文字与原版共用。
+const details = {
+  '01-strategy': {
+    en: 'Strategy', targets: ['plan', 'A1', 'A2'],
+    tip: '把票种映射到计价函数。选择双人票时，D5、D6 应从 96 元变为 84 元。',
+  },
+  '02-adapter': {
+    en: 'Adapter', targets: ['source', 'A2'],
+    tip: '看 src/theater.js 的 inventory。展开每一排，将座号去掉前导零，再把元转换为整数分。',
+  },
+  '03-observer': {
+    en: 'Observer', targets: ['A1', 'A1', 'activity'],
+    tip: '为每次订阅保存独立条目，通知时遍历快照。useBooking.js 中有两个独立订阅，切换订单时会一起解绑。',
+  },
+  '04-command': {
+    en: 'Command', targets: ['clear', 'undo', 'redo', 'undo', 'A1'],
+    tip: '试试两个栈。执行新命令后要清空重做栈，一次清空四张票也只产生一条命令。',
+  },
+  '05-state': {
+    en: 'State', targets: ['LOCK', 'D5', 'RELEASE', 'D5'],
+    tip: '让座位把 label 和 click(full) 委托给同一个状态对象，切换时先校验再赋值。',
+  },
+  '06-fsm': {
+    en: 'FSM', targets: ['LOCK', 'TIMEOUT', 'LOCK', 'CONFIRM', 'again'],
+    tip: '用订单阶段和事件查迁移表，单独检查锁座数量。收到未知事件时要保持原阶段。',
+  },
+};
+
+export const lessons = chapters.map(chapter => ({ ...chapter, ...details[chapter.file] }));

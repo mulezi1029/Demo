@@ -197,3 +197,6 @@ const chapters = [
     ],
   },
 ];
+
+// React 版复用每一步的操作、起步版现象和完成后的预期。
+if (typeof module !== 'undefined') module.exports = chapters;
