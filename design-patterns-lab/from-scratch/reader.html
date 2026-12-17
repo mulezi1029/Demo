@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前端设计模式 · 逐步实践</title>
+<style>
+:root{color-scheme:light;--ink:#192e30;--muted:#506961;--paper:#f7f8f3;--green:#10664d;--border:#dce2d9;--accent:#e0f59d}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.8 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button,select,summary,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #d77c22;outline-offset:3px}
+aside{width:278px;position:fixed;top:0;bottom:0;overflow:auto;border-right:1px solid var(--border);background:#fff;padding:24px 18px 36px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:750;font-size:18px;letter-spacing:-.03em;padding-left:8px}
+.logo{width:28px;height:28px;display:grid;grid-template-columns:repeat(2,1fr);gap:3px;transform:rotate(-9deg)}
+.logo i{background:var(--green);border-radius:3px}.logo i:last-child{background:#bfdc58}
+nav h3,.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:650}
+nav h3{margin:23px 0 6px 9px}
+nav a{display:flex;align-items:baseline;gap:13px;padding:7px 12px;font-size:14px;line-height:1.8;margin:2px 0;text-decoration:none;border-radius:7px;color:inherit}
+nav a:hover{background:#f0f4eb}
+nav a[aria-current]{background:var(--ink);color:#fff;font-weight:650}
+nav a span{font:12px ui-monospace,monospace;color:#768a80}
+nav a[aria-current] span{color:var(--accent)}
+main{margin-left:278px}
+article{max-width:1010px;margin:auto;padding:44px clamp(26px,5vw,76px) 64px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3.5vw,43px);line-height:1.35;letter-spacing:-.045em;margin:8px 0}
+h1 small{font-size:.48em;display:inline-block;color:var(--green);letter-spacing:0;margin-left:12px;font-weight:550}
+h2{font-size:24px;letter-spacing:-.03em;margin:25px 0 12px;display:flex;align-items:center;gap:10px}
+h2 span{display:inline-block;background:var(--accent);padding:3px 10px;border-radius:6px;font:600 14px ui-monospace,monospace}
+p{max-width:49em;line-height:1.95;overflow-wrap:anywhere}
+.eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#steps{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:27px}
+#steps a{color:var(--muted);text-decoration:none;padding:10px 2px 8px;font-size:13px;text-align:center;border-top:3px solid #d7dfd6;white-space:nowrap}
+#steps a:hover{color:var(--green);background:#edf2e8}
+#steps a[aria-current]{color:var(--green);border-color:var(--green);font-weight:bold}
+pre,code{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
+code{font-size:.92em;background:#e4ece0;color:#11593f;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+.source{background:#152d2c;color:#f0f7ed;border-radius:12px;overflow:hidden;margin:18px 0}
+.source header{font:13px ui-monospace,monospace;padding:13px 19px;color:#c4ddcc;background:#213c3a;overflow-wrap:anywhere}
+pre{margin:0;font-size:14px;line-height:1.75;tab-size:2;white-space:pre;overflow:auto;padding:18px 20px}
+.keyword{color:#a6e2fa}.comment{color:#a2b8af}.literal{color:#def398}
+details{margin:12px 0;border:1px solid #d5dfd3;background:#fff;border-radius:10px}
+summary{font-size:15px;cursor:pointer;font-weight:600;color:var(--green);padding:13px 17px}
+details p{padding:0 18px 15px}
+.answer{padding:0 17px 14px;display:grid;gap:8px}
+.answer div{font-size:14px;overflow-wrap:anywhere}
+.answer code{display:block;width:max-content;max-width:100%;margin-top:4px;white-space:pre-wrap}
+small,.muted{font-size:13px;color:var(--muted)}
+.note{background:#e8f0e0;padding:16px 20px;border-left:3px solid var(--green);margin:22px 0;border-radius:0 8px 8px 0;font-size:15px}
+.reflection{white-space:pre-line}
+textarea{width:100%;min-width:0;display:block;background:#fff;color:var(--ink);font:15px/1.7 ui-monospace,monospace;padding:14px;border:1px solid #c9d5c9;border-radius:9px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--green)}
+.work{display:block;margin:14px 0 6px;font-size:14px}
+details .source{border-radius:0 0 9px 9px;margin:4px 0 0}
+details .source header{font-size:12px}
+
+footer{display:flex;align-items:center;justify-content:space-between;margin-top:28px;border-top:1px solid var(--border);padding-top:20px;gap:12px}
+footer a{background:white;color:var(--ink);border-radius:7px;padding:9px 18px;border:1px solid var(--border);text-decoration:none;font-weight:600;font-size:14px}
+footer a:last-child{background:var(--ink);color:white;border-color:var(--ink)}
+footer a:not([href]){visibility:hidden}
+#mobile{display:none}
+[hidden]{display:none!important}
+@media(max-width:1050px){#steps{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:790px){
+aside{display:none}main{margin:0}article{padding:20px 19px 40px}
+#mobile{display:block;width:100%;background:white;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:19px;font-size:15px}
+#steps{margin-top:18px}#steps a{padding:6px 1px;font-size:13px}h2{margin-top:21px;font-size:22px}
+pre{font-size:13px;padding:13px}footer a{padding:9px 13px}.eyebrow{font-size:11px}h1 small{margin-left:8px}
+}
+</style>
+</head>
+<body>
+<aside>
+<div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Pattern Lab</div>
+<nav id="chapters" aria-label="章节目录"></nav>
+</aside>
+<main>
+<article>
+<select id="mobile" aria-label="选择章节"></select>
+<header class="eyebrow"><span id="part"></span><span>TypeScript · 离线讲义</span></header>
+<h1 id="heading"></h1>
+<div id="steps" aria-label="本章步骤"></div>
+<section id="page"></section>
+<footer><a id="prev">← 上一步</a><small id="position"></small><a id="next"></a></footer>
+</article>
+</main>
+<script>
+const lessons = /* DATA */[]
+const $ = id => document.getElementById(id)
+const groups = new Map([[1,'01　影院与座位图'],[9,'02　扩展与协作'],[16,'03　对比选学'],[22,'04　综合实战']])
+function el(tag, parent, text, css) {
+  const element = document.createElement(tag)
+  if (text) element.textContent = text
+  if (css) element.className = css
+  parent.append(element)
+  return element
+}
+function prose(parent, text, css) {
+  const p = el('p', parent, '', css)
+  text.split('`').forEach((piece,i) => i % 2 ? el('code',p,piece) : p.append(piece))
+}
+function source(parent, name, text) {
+  const card = el('div',parent,'','source')
+  el('header',card,name)
+  const pre = el('pre',card)
+  pre.tabIndex = 0
+  const re = /(\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b(?:function|let|return|const|type|export|if|for|of|class|async|await|throw|try|catch|finally|new|abstract|extends|override|protected|true|false|null|undefined|void|string|number|boolean)\b)/g
+  text.split(re).forEach((t,i)=>{
+    if (!(i%2)) pre.append(t)
+    else el('span',pre,t,t.startsWith('//')?'comment':/^['"]/.test(t)?'literal':'keyword')
+  })
+}
+function disclosure(parent, text) {
+  const d = el('details',parent)
+  el('summary',d,text)
+  return d
+}
+function url(i,j) { return '#' + (i+1) + '/' + (j+1) }
+function current(node, active) {
+  if (active) node.setAttribute('aria-current','step')
+  else node.removeAttribute('aria-current')
+}
+const drafts = new Map()
+let group
+lessons.forEach((lesson,i)=>{
+  if (groups.has(i+1)) {
+    el('h3',$('chapters'),groups.get(i+1))
+    group = el('optgroup',$('mobile'))
+    group.label = groups.get(i+1)
+  }
+  const a = el('a',$('chapters'))
+  a.href = url(i,0)
+  el('span',a,lesson.key.slice(0,2))
+  a.append(lesson.title.split(' · ')[1].split(' ')[0])
+  el('option',group,lesson.title).value = String(i)
+})
+$('mobile').onchange = e => { location.hash = url(Number(e.target.value),0) }
+function render() {
+  let [i,j] = location.hash.slice(1).split('/').map(v=>Number(v)-1)
+  if (!lessons[i]?.steps[j]) { i=0; j=0 }
+  const lesson = lessons[i], step=lesson.steps[j]
+  const [cn,...en] = lesson.title.split(' · ')[1].split(' ')
+  document.title = cn+' · '+ step.name+' · Pattern Lab'
+  $('part').textContent = '第 '+lesson.key.slice(0,2)+' 章　/　共 '+lessons.length+' 章'
+  $('mobile').value = String(i)
+  $('heading').textContent = cn
+  el('small',$('heading'),en.join(' '))
+  $('chapters').querySelectorAll('a').forEach((node,k) => {
+    current(node,i===k)
+    if (i===k && (node.offsetTop<$('chapters').parentElement.scrollTop || node.getBoundingClientRect().bottom>innerHeight)) {
+      $('chapters').parentElement.scrollTop = node.offsetTop - innerHeight/2
+    }
+  })
+  $('steps').replaceChildren()
+  lesson.steps.forEach((s,k)=>{
+    const a=el('a',$('steps'),s.name.slice(2))
+    a.href=url(i,k)
+    current(a,j===k)
+  })
+  const page=$('page')
+  page.replaceChildren()
+  const h=el('h2',page)
+  el('span',h, '0'+(j+1))
+  h.append(step.name.slice(2))
+  let example=page
+  if (step.task) {
+    prose(page,step.task,'note')
+    const label=el('label',page,'随手试写','work')
+    label.htmlFor='draft'
+    const input=el('textarea',page)
+    input.id='draft'
+    input.rows=5
+    input.placeholder='写下你的实现或预测，随后展开示例对照。'
+    input.spellcheck=false
+    const draftKey=lesson.key+'/'+j
+    input.value=drafts.get(draftKey) || ''
+    input.oninput=()=>drafts.set(draftKey,input.value)
+    prose(page,'草稿只在当前页面保留，刷新后清空。请在编辑器中运行和保存正式代码。','muted')
+    example=disclosure(page,'展开讲解与示例代码')
+  }
+  prose(example,step.text)
+  if (j===0) {
+    prose(page,'先用自己的话说出输入、预期结果和不能被改动的数据。下一步再看最短的实现。','note')
+    prose(page,'在项目目录运行 `node lab.mjs learn '+(i+1)+'`，可查看本章全部步骤。','muted')
+  }
+  if (j===4) source(page,'steps.ts · 回看重构代码',lesson.steps[3].source)
+  if (step.source) source(example,j===7?'lessons/'+lesson.key+'/practice.ts':'steps.ts · '+step.name,step.source)
+  if (step.output.length) {
+    const d=disclosure(page,'查看演示结果（'+step.output.length+' 项）')
+    const box=el('div',d,'','answer')
+    for (const r of step.output) {
+      const line=el('div',box,r.label)
+      el('code',line,JSON.stringify(r.value))
+    }
+    prose(d,'结果来自生成讲义时实际执行的演示。改动代码后请重新生成。','muted')
+  }
+  if (j===7) {
+    prose(page,'在编辑器里修改上面的文件，保存后运行 `node lab.mjs check '+(i+1)+'`。也可以把函数直接贴到对话里评审。','note')
+    step.hints.forEach((s,k)=>prose(disclosure(page,'提示 '+(k+1)),s))
+    prose(disclosure(page,'写完再回答'),step.questions,'reflection')
+  }
+  $('position').textContent = (j+1)+' / 8'
+  if (i||j) $('prev').href = j ? url(i,j-1) : url(i-1,7)
+  else $('prev').removeAttribute('href')
+  const last = j===7 && i===lessons.length-1
+  $('next').textContent = last?'回到开头':j===7?'下一章 →':'下一步 →'
+  $('next').href = last ? url(0,0) : j===7 ? url(i+1,0) : url(i,j+1)
+  window.scrollTo(0,0)
+}
+if (lessons.length) {
+  addEventListener('hashchange',render)
+  addEventListener('keydown',e=>{
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('select,pre,textarea')) return
+    if(e.key==='ArrowRight') $('next').click()
+    if(e.key==='ArrowLeft') $('prev').click()
+  })
+  render()
+} else {
+  $('heading').textContent = '请先生成讲义'
+  $('page').textContent = '在 from-scratch 目录运行 node lab.mjs guide，再打开 guide.html。'
+  $('mobile').hidden = true
+}
+</script>
+</body>
+</html>
