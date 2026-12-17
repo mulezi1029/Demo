@@ -1,8 +1,19 @@
 // 05 状态模式 · node check.js 5
-// TODO 将文案和点击行为放进各状态对象。增加 locked，并支持 extra 注入。
-// 例如 extra = { vip: { label: '贵宾席', click: full => 'vip' } }
-// 座位只表达意图。由外层决定是否执行命令，避免在这里写订单或操作 DOM。
+/** @typedef {{label: string, click: (full: boolean) => string}} SeatState */
+
+/**
+ * 每个座位都有自己的当前状态。界面读 label 和点击座位时，都会委托给这个状态对象。
+ * click 返回操作意图，src/theater.js 决定是否执行选座命令。
+ * @param {string} initial 初始状态名
+ * @param {Record<string, SeatState>} [extra] 额外的状态定义，可覆盖同名状态
+ * @example
+ * const seat = createSeat('selected');
+ * seat.click(true); // 'remove'，满座时仍能取消
+ * seat.setState('locked');
+ * seat.click(true); // 'locked'，同一个座位现在只能提示已锁定
+ */
 function createSeat(initial, extra = {}) {
+  // 在切换前校验状态名、文案和行为。解析失败会抛错，当前状态不会被替换。
   function resolveState(state) {
     if (!Object.hasOwn(stateMap, state)) {
       throw new RangeError(`还没有这个状态：${state}`);
@@ -16,7 +27,7 @@ function createSeat(initial, extra = {}) {
     }
     return { label, click };
   }
-  // 状态对象：封装了不同状态下的文案和点击行为
+  // 只有可选席需要检查四座上限。已选、已锁定、已售各自决定如何响应点击。
   const stateMap = {
     available: {
       label: '可选',
@@ -36,6 +47,7 @@ function createSeat(initial, extra = {}) {
     },
     ...extra,
   }
+  // 同一个上下文可以反复切换状态，外部始终通过同一套接口访问座位。
   let state = resolveState(initial);
   return {
     setState(next) { state = resolveState(next); },

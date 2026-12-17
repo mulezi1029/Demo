@@ -22,6 +22,7 @@ article, aside { border-radius: 16px; border: 1px solid #dee1ed; background: whi
 .switch button { font-size: 14px; font-weight: 600; color: #535a73; padding: 6px 14px; }
 .switch button[aria-pressed=true] { background: #eeeaff; color: #543dcf; }
 .switch small { margin-left: auto; color: #646984; }
+/* 保持截图原始比例，guide.js 以这个容器为基准定位可点击的橙框。 */
 #frame { position: relative; aspect-ratio: 1200/824; background: #f5f6fb; }
 #scene { width: 100%; display: block; pointer-events: none; }
 #hot { position: absolute; border: 3px solid #f06921; background: #ff813916; box-shadow: 0 0 0 3px white,0 1px 12px 3px #d353183b; border-radius: 8px; padding: 0; min-width: 18px; }

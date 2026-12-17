@@ -60,6 +60,7 @@ select { appearance: none; padding: 8px 32px 8px 12px; border: 1px solid #dcdfea
 .screen { width: 70%; text-align: center; margin: 0 auto 20px; height: 42px; position: relative; }
 .screen svg { position: absolute; width: 100%; inset: 0; height: 42px; }
 .screen span { position: relative; top: 12px; font-size: 12px; letter-spacing: 4px; color: #686795; }
+/* 每排的列依次为排号、3 座、过道、4 座、过道、3 座、排号。两版都按此顺序生成元素。 */
 #seats {
   display: grid; grid-template-columns: 4% repeat(3, 1fr) 3% repeat(4, 1fr) 3% repeat(3, 1fr) 4%;
   gap: 12px 1.85%; place-items: center; margin: auto; max-width: 552px;
@@ -104,6 +105,7 @@ button.picked[aria-disabled=true]:hover { background: #6c55f3; color: white; }
 #phase { margin-right: auto; }
 .theater { margin: 0; min-width: 0; padding: 0; }
 .theater:disabled button:disabled:not(#async-lock) { opacity: .75; }
+/* 预检区按影院卡片自身的宽度换行，兼顾桌面双栏与手机单栏。 */
 .preflight {
   container-type: inline-size;
   padding: 12px clamp(14px, 2.1vw, 28px);

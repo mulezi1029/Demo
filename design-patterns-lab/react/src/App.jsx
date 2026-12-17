@@ -35,19 +35,23 @@ function Records({ records }) {
 }
 
 export default function App() {
+  // 提示、弹窗和跟练步骤属于页面状态。订单的创建、订阅和操作统一放在 useBooking。
   const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [guide, setGuide] = useState(null);
   const order = useBooking(text => setNotice(text ? { text } : null));
+  // 将当前步骤映射到真实控件，Cinema 用 data-spot 标出对应的按钮或座位。
   const target = guide?.lesson.targets[guide.index];
 
   useEffect(() => {
     if (!notice) return;
+    // 连续点击时先清除上一次的计时器，避免旧提示的回调提前隐藏新提示。
     const timer = setTimeout(() => setNotice(null), 3000);
     return () => clearTimeout(timer);
   }, [notice]);
 
   function changeGuide(next, restart = false) {
+    // 开始和重新跟练才重置订单。前后翻页保留操作结果，用户可以对照说明检查界面。
     if (restart) order.reset('local', '');
     setGuide(next);
   }

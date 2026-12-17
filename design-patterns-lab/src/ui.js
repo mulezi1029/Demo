@@ -1,4 +1,7 @@
+// 原生版入口。页面底部的 load('local') 创建第一张订单，按钮事件通过 theater 操作这张订单。
+// 想跟读一次选座，可以从 buildSeats 的点击回调跳到 src/theater.js 的 click，再回到 render。
 const $ = selector => document.querySelector(selector);
+// 只在界面把分换成元，保持计价和验收使用的金额都是整数。
 const money = cents => '¥' + (cents / 100).toFixed(2).replace(/\.00$/, '');
 const icons = {
   reset: 'M3 4v6h6M4 10a9 9 0 1 1 1 7',
@@ -25,6 +28,7 @@ document.querySelectorAll('[data-icon]').forEach(el => {
   el.outerHTML = icon(el.dataset.icon);
 });
 
+// 任务、tests/cases.js 的验收组和 guide/chapters.js 的图解按相同的关卡顺序排列。
 const tasks = [
   {
     en: 'Strategy', file: 'strategy',
@@ -111,6 +115,7 @@ function resultsFor(group) {
   return box;
 }
 
+// 完成度来自当前源码的验收结果，和影院订单分开保存。重置场景不会清掉验收结果。
 let checks = [];
 let firstPending = 0;
 function progress() {
@@ -153,6 +158,7 @@ function buildTask(task, index) {
   const verify = item.querySelector('.primary');
   verify.onclick = async () => {
     verify.disabled = true;
+    // 命令行和图解用从 1 开始的关卡号，结果数组从 0 开始。单关验收只替换对应项。
     checks[index] = (await runChecks(patterns, index + 1))[index];
     item.querySelector('.feedback').replaceChildren(resultsFor(checks[index]));
     progress();
@@ -163,6 +169,7 @@ function buildTask(task, index) {
 
 $('#verify-all').disabled = true;
 $('#progress').textContent = '验收中…';
+// 等第 8 关的异步用例完成，再展开首个未通过的任务。全部通过时默认展开第一关。
 runChecks(patterns).then(groups => {
   checks = groups;
   firstPending = Math.max(0, checks.findIndex(group => group.results.some(result => !result.ok)));
@@ -187,11 +194,12 @@ $('#verify-all').onclick = async () => {
 let theater;
 let records;
 let changes;
+// 切换票源和重置场景都从这里开始。普通重绘只调用 render，避免为同一订单重复订阅。
 function load(source) {
   theater = createTheater(patterns, source);
   records = [];
   changes = 0;
-  // 第 3 关：两个独立订阅者。起步版只有后一个会收到通知。
+  // 第 3 关的两个独立订阅者。一次变更同时更新次数和记录，换票种不会触发它们。
   theater.subscribe(() => { $('#counter').textContent = `变更 ${++changes} 次`; });
   theater.subscribe(ids => records.push(ids.join('、') || '已清空'));
   $('#counter').textContent = '变更 0 次';
@@ -202,6 +210,7 @@ function load(source) {
   render();
 }
 
+// 复选框只设置模拟条件。点击锁座按钮后，责任链才会读取这些条件。
 function buildFaults() {
   const list = $('.fault-list');
   list.replaceChildren();
@@ -222,6 +231,7 @@ function buildFaults() {
 function renderPreflight() {
   const checks = theater.lockChecks;
   const all = checks.every(item => item.active);
+  // 异步请求期间禁用整个选座表单。外面的「重置场景」仍能创建新订单。
   $('.theater').disabled = theater.checking;
   $('#async-lock').disabled = theater.selected.length === 0;
   $('#async-lock').textContent = theater.checking ? '检查中…' : '异步锁座';
@@ -235,6 +245,7 @@ function renderPreflight() {
     render();
   };
 
+  // 两条链都返回执行记录。只有异步链有 pending 和 sent，0 也代表有效的请求数。
   const report = theater.lockReport;
   const row = $('.check-report');
   row.replaceChildren();
@@ -271,6 +282,7 @@ function buildSeats() {
     if (number === 4 || number === 8) rowLabel('');
     const seat = document.createElement('button');
     seat.dataset.id = id;
+    // 第 5 关的状态对象返回点击意图，界面把不能选座的原因翻译成提示。
     seat.onclick = () => {
       const intent = theater.click(id);
       const reasons = {
@@ -285,6 +297,7 @@ function buildSeats() {
   }
 }
 
+// buildSeats 只在创建订单时生成按钮，之后按相同的库存顺序更新它们。
 function render() {
   const { selected, phase } = theater;
   const editable = phase === 'selecting';
@@ -297,6 +310,7 @@ function render() {
     seat.title = `${id} · ${theater.label(id)} · ${money(price)}`;
     seat.setAttribute('aria-label', seat.title);
     seat.setAttribute('aria-pressed', String(picked));
+    // 保留已售席和锁定席的点击回调，用户可以点它们查看原因。模型负责阻止非法改动。
     seat.setAttribute('aria-disabled', String(!editable || sold));
     if (picked) seat.innerHTML = icon(editable ? 'check' : 'lock');
     else if (sold) seat.innerHTML = icon('x');
@@ -343,9 +357,11 @@ $('#activity').onclick = () => {
   });
 };
 
+// 清空会生成一条新命令。撤销和重做只移动已有命令，三者都通过 apply 触发选座通知。
 for (const action of ['undo', 'redo', 'clear']) {
   $('#' + action).onclick = () => { theater[action](); render(); };
 }
+// data-event 对应第 6 关的订单事件。同步锁座还会先经过第 7 关的预检。
 document.querySelectorAll('[data-event]').forEach(button => {
   button.onclick = () => {
     const previous = theater.phase;
@@ -359,6 +375,7 @@ document.querySelectorAll('[data-event]').forEach(button => {
     }
   };
 });
+// 异步锁座通过多次回调展示中间进度，整轮结束后再更新座位图和订单按钮。
 $('#async-lock').onclick = () => {
   $('#toast').hidden = true;
   const current = theater;

@@ -4,7 +4,7 @@ const chapters = require('../../guide/chapters');
 const runChecks = require('../../tests/cases');
 const patterns = require('../../src/patterns');
 
-// 前七关保留已完成的实现，第 8 关覆盖起步版和完成后的跟练。
+// 前七关应始终通过。根据第 8 关的独立验收结果，选择起步版或完成版的预期请求数。
 let passed, complete, progress;
 test.beforeAll(async () => {
   const group = (await runChecks(patterns, 8))[7];
@@ -73,6 +73,7 @@ const expectedTotals = [
 async function checkPreflight(page, step, remote) {
   await expect(page.locator('#counter')).toHaveText('变更 0 次');
   await expect(page.locator('#chips button')).toHaveText(['D5', 'D6']);
+  // 步骤索引从 0 开始。偶数步修改条件，旧报告应消失，奇数步点击锁座并检查报告。
   if (step % 2 === 0) {
     await expect(page.locator('.check-report')).toBeEmpty();
     await expect(page.locator('.fault-list :checked')).toHaveCount(3 - step / 2);
@@ -134,6 +135,7 @@ chapters.forEach(({ name, steps }, i) => {
 });
 
 test('等待接口时禁止重复提交，重置后旧响应不改变新订单', async ({ page }) => {
+  // 暂停浏览器时钟，在模拟响应返回前重置。推进时间后检查旧回调是否覆盖了新订单。
   await page.clock.install({ time: new Date('2026-01-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T10:05:00Z'));
   await page.locator('#async-lock').click();

@@ -1,6 +1,7 @@
 import chapters from '../../guide/chapters';
 
-// 操作图解中每一步对应的真实控件或座位号。说明文字与原版共用。
+// 以练习文件名关联两版的说明。targets[i] 对应 chapters 中第 i 个步骤的真实控件或座号。
+// 例如第 8 关先标出 simulate，再标出 async-lock。增删步骤时需要同步调整这里的顺序。
 const details = {
   '01-strategy': {
     en: 'Strategy', targets: ['plan', 'A1', 'A2'],

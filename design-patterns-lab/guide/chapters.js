@@ -1,4 +1,6 @@
-// 每个步骤的 rect 表示橙框相对于截图的左边距、上边距、宽度和高度（百分比）。
+// 图解和 React 跟练共用 action、before、after，分别说明操作、起步版现象和目标行为。
+// 原生图解用 images 切换截图。rect 按百分比记录橙框的左边距、上边距、宽度和高度。
+// React 版用 react/src/lessons.js 的 targets 标记真实控件，两边的步骤顺序需要一致。
 const chapters = [
   {
     name: '策略模式', file: '01-strategy',

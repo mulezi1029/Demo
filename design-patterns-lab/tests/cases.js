@@ -1,14 +1,21 @@
-// 页面和命令行共用的行为验收。每条用例重建对象，各关互不依赖。
+/**
+ * 原生页、React 版和命令行共用的行为验收。用例自己创建测试对象，运行时不会改动页面订单。
+ * @param {typeof import('../src/patterns')} api 待验收的练习实现
+ * @param {number} [only] 从 1 开始的关卡号，省略时执行全部用例
+ * @returns {Promise<Array<{name: string, results: Array<{name: string, ok: boolean, message?: string}>}>>}
+ */
 async function runChecks(api, only) {
   const groups = [];
   const pending = [];
   let current;
   function group(name, run) {
+    // 先占据本关的固定位置。即使只运行第 8 关，调用方也可以用 groups[7] 读取结果。
     current = { name, results: [] };
     groups.push(current);
     if (!only || groups.length === only) run();
   }
   function test(name, fn) {
+    // 按声明顺序登记结果，再执行用例。异步完成时直接写回该对象，避免写到下一组。
     const result = { name, ok: false };
     current.results.push(result);
     pending.push(evaluate(fn, result));
@@ -18,7 +25,7 @@ async function runChecks(api, only) {
     try {
       const value = fn();
       if (value && typeof value.then === 'function') {
-        // 学员的 Promise 一直未完成时，其他关卡仍可正常显示。
+        // 超时只结束验收的等待，防止一个未完成的 Promise 挡住整页结果。
         const timeout = new Promise((_, reject) => {
           timer = setTimeout(() => reject(new Error('检查超时，请确认 Promise 能结束')), 2000);
         });
@@ -31,6 +38,7 @@ async function runChecks(api, only) {
       clearTimeout(timer);
     }
   }
+  // 数组按位置逐层比较，适合检查座位与调用顺序。其他值用 Object.is 比较，对象会检查引用。
   function equal(actual, expected) {
     if (Array.isArray(expected)) {
       if (Array.isArray(actual) && actual.length === expected.length) {
@@ -82,6 +90,7 @@ async function runChecks(api, only) {
         ] },
         { line: 'B', seats: [{ number: '02', yuan: '0.29', status: 'OPEN' }] },
       ];
+      // 保留转换前的数据，既验证输出，也检查适配器是否意外改写了供应商响应。
       const before = JSON.stringify(input);
       const seats = api.adaptSeats('partner', input);
       equal(seats.map(s => [s.id, s.price, s.sold]), [
@@ -132,6 +141,7 @@ async function runChecks(api, only) {
   });
 
   group('命令模式', () => {
+    // 用加法和减法构造可逆命令。通过数值变化就能验证两个栈的顺序，无需加载影院。
     function setup() {
       const history = api.createHistory();
       let value = 1;
@@ -253,6 +263,7 @@ async function runChecks(api, only) {
     });
   });
   group('异步责任链', () => {
+    // 只判断提示文字会漏掉提前发出的请求，因此同时断言处理器调用记录。
     test('登录或场次拦截时，后续接口一次都不能发出', async () => {
       const calls = [];
       const check = api.createAsyncChain([
@@ -275,6 +286,7 @@ async function runChecks(api, only) {
       const handler = name => async req => {
         equal(req === request, true);
         events.push(name + '发出');
+        // 把返回推迟到下一轮任务。并发实现会先记录「B发出」，串行实现先记录「A返回」。
         await new Promise(resolve => setTimeout(resolve, 0));
         events.push(name + '返回');
         return null;
@@ -301,6 +313,7 @@ async function runChecks(api, only) {
       equal(calls, ['A', 'B', 'C']);
     });
   });
+  // 这里等待彼此独立的验收用例。每条用例内部的处理器顺序仍由练习实现决定。
   await Promise.all(pending);
   return groups;
 }

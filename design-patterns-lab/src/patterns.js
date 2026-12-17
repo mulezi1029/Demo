@@ -1,4 +1,6 @@
-// 浏览器用普通脚本直接打开，Node 通过 CommonJS 加载相同的练习。
+// 原生页先用普通脚本加载 practice/，这里可以直接引用各关的函数名。
+// Node 验收和 React 打包通过 CommonJS 加载同一份实现。
+// createTheater 和 runChecks 都接收这个对象，测试时可以单独替换某一关的函数。
 const patterns = typeof module === 'undefined'
   ? { createPricing, adaptSeats, createEvents, createHistory, createSeat, transition, createChain, createAsyncChain }
   : {

@@ -20,6 +20,7 @@ function markActive(id, index) {
   });
 }
 
+// 选座页通过 #8 这样的地址片段直达关卡，内部数组从 0 开始。无有效编号时默认打开命令模式。
 function loadChapter() {
   const number = Number(location.hash.slice(1));
   chapterIndex = Number.isInteger(number) && chapters[number - 1] ? number - 1 : 3;
@@ -46,6 +47,7 @@ function showStep(index) {
   $('before').querySelector('span').textContent = step.before;
   $('after').querySelector('span').textContent = step.after;
   $('hot').setAttribute('aria-label', step.action + '，查看完成后效果');
+  // 位置和尺寸都相对截图计算，四周再留出一点可点击的空间，缩放页面后橙框仍对齐控件。
   const [x, y, w, h] = step.rect;
   Object.assign($('hot').style, {
     left: (x - .62) + '%', top: (y - .88) + '%',
@@ -54,6 +56,7 @@ function showStep(index) {
   showView('start');
 }
 
+// 只切换本地截图与说明。点击橙框不会向选座页发送操作，也不会改变验收进度。
 function showView(mode) {
   const { steps, name } = chapters[chapterIndex];
   const step = steps[stepIndex];

@@ -1,18 +1,20 @@
 // 04 命令模式 · node check.js 4
-// 选座和清空已经封装成 { execute(), undo() }，见 src/theater.js。
-// TODO 实现历史记录。撤销后执行新命令，要丢弃旧的重做分支。
+/**
+ * 用两个栈保存可撤销和可重做的命令，栈顶始终是下一次操作的目标。
+ * src/theater.js 的 change 把一次选座变化封装成一条命令。
+ * 因此清空 D5、D6 后撤销一次，就能同时恢复两个座位。
+ */
 function createHistory() {
-  let undoStack = [] // 撤销栈，用于记录后续需要撤销的命令
-  let redoStack = [] // 重做栈，用于记录后续需要重做的命令
+  let undoStack = []
+  let redoStack = []
   return {
-    // 执行命令
+    /** @param {{execute: () => void, undo: () => void}} command 能执行和撤销的同步操作 */
     execute(command) {
-      // 执行命令，如果执行过程中抛出错误，则打印错误信息
       try {
+        // 先执行再记入历史。命令抛错时，两边的栈都保持原样。
         command.execute();
-        // 执行成功，将命令添加到撤销栈 undoStack 中
         undoStack.push(command);
-        // 执行成功，清空重做栈 redoStack，避免重做栈中残留旧的命令
+        // 例如撤销选 A1 后改选 B2，旧的 A1 操作就不能再重做。
         redoStack.length = 0;
       } catch (error) {
         console.error(error);
@@ -20,44 +22,43 @@ function createHistory() {
       }
     },
 
-    // 撤销
+    // 撤销成功后把命令移到重做栈。空栈 pop 得到 undefined，订单保持不变。
     undo() {
-      const command = undoStack.pop(); // 从撤销栈中取出最后一个命令
+      const command = undoStack.pop();
       if (command) {
         try {
-          command.undo(); // 执行撤销命令
-          redoStack.push(command); // 将撤销的命令添加到重做栈中，用于后续重做
+          command.undo();
+          redoStack.push(command);
         } catch (error) {
           console.error(error);
-          // 撤销失败，需要命令重新放入撤销栈中原来位置，以便后续重试
+          // 把失败的命令放回原栈顶，保留重试顺序。业务数据的恢复由命令自身负责。
           undoStack = undoStack.concat([command]);
         }
       }
     },
 
-    // 重做
+    // 必须直接重放命令。调用上面的 execute 会清空剩余的重做记录。
     redo() {
-      const command = redoStack.pop(); // 从重做栈中取出最后一个命令
+      const command = redoStack.pop();
       if (command) {
         try {
-        command.execute(); // 执行重做命令
-          undoStack.push(command); // 将重做命令添加到撤销栈中，用于后续撤销
+          command.execute();
+          undoStack.push(command);
         } catch (error) {
           console.error(error);
-          // 重做失败，需要命令重新放入重做栈中原来位置，以便后续重试
+          // 重做失败时，下一次仍应重试这条命令。
           redoStack = redoStack.concat([command]);
         }
       }
     },
 
-    // 获取是否可以撤销
+    // 这里只判断栈里有没有命令。订单锁定时能否操作，交给 createTheater 判断。
     get canUndo() {
-      return undoStack.length > 0; // 如果撤销栈中还有命令，则可以撤销
+      return undoStack.length > 0;
     },
 
-    // 获取是否可以重做
     get canRedo() {
-      return redoStack.length > 0; // 如果重做栈中还有命令，则可以重做
+      return redoStack.length > 0;
     },
   };
 }

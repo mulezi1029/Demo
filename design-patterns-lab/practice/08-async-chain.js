@@ -1,18 +1,20 @@
 // 08 异步责任链 · node check.js 8
-// handlers 是尚未发出请求的函数，调用 handler(request) 才会发出请求。
-// 每次从第一项开始，把同一请求交给处理器。返回的 Promise 有三种结果。
-//   兑现为 null       放行，才能发起下一次请求
-//   兑现为非空字符串   拦截，返回该提示，后续接口不得调用
-//   拒绝              原样传递异常，后续接口不得调用
-// TODO 让接口按顺序执行。空链和全部通过返回 null，保留原数组供下次使用。
+/**
+ * 第 7 关的异步版本。调用 handler(request) 才发出请求，等待上一步放行后再调用下一项。
+ * @template T
+ * @param {ReadonlyArray<(request: T) => Promise<string | null>>} handlers 尚未调用的异步处理器
+ * @returns {(request: T) => Promise<string | null>} 返回异步检查函数，空链或全部通过时得到 null
+ */
 function createAsyncChain(handlers) {
   return async function check(request) {
-    // 起步版提示正确，但登录结果回来之前，另外两个请求已经发出。
+    // 把调用放在循环里。若先用 map 调用所有处理器，即使依次 await，三个请求也已发出。
     for (const handler of handlers) {
       try {
         const result = await handler(request);
+        // 业务拦截是正常返回的提示。例如场次停售时已发出两个请求，座位仍为「未发出」。
         if (result !== null) return result;
       } catch (error) {
+        // 接口故障沿用原始异常，交给 lockAsync 显示。省略这层捕获和重抛也会自然传播。
         throw error;
       }
     }

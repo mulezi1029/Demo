@@ -62,6 +62,7 @@
           </svg>
           <span>银幕中央</span>
         </div>
+        <!-- src/ui.js 的 buildSeats 根据票源生成座位按钮，render 再按订单状态更新图标和提示。 -->
         <div id="seats" role="group" aria-label="选择座位，每次最多四座"></div>
         <div class="legend">
           <span><i class="chair"></i>可选</span>
@@ -95,6 +96,7 @@
           <button data-event="RELEASE">解锁</button>
         </div>
       </div>
+      <!-- 第 7、8 关共用模拟条件。上方 LOCK 走同步链，下方 async-lock 用模拟接口。 -->
       <section class="preflight" aria-label="锁座预检">
         <div class="fault-controls">
           <strong>锁座预检</strong>
@@ -131,6 +133,7 @@
   </dialog>
   <div id="toast" role="status" hidden></div>
 
+  <!-- 原生版按文档顺序加载。先定义八关函数，再由 patterns.js 组装，最后交给 ui.js 初始化页面。 -->
   <script src="practice/01-strategy.js"></script>
   <script src="practice/02-adapter.js"></script>
   <script src="practice/03-observer.js"></script>

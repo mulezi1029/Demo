@@ -11,6 +11,7 @@ const options = {
   charset: 'utf8',
 };
 if (process.argv.includes('--dev')) {
+  // 开发服务器在内存中提供构建结果。修改共享练习文件后，浏览器会收到 change 事件并刷新。
   const dev = await context({
     ...options,
     write: false,
@@ -26,6 +27,7 @@ if (process.argv.includes('--dev')) {
   const html = await readFile('public/index.html', 'utf8');
   const { outputFiles } = await build({ ...options, minify: true, write: false, legalComments: 'inline' });
   const asset = ext => outputFiles.find(file => file.path.endsWith(ext)).text;
+  // 用回调返回待插入的源码，避免 replace 把打包内容中的 $& 等字符当作替换指令。
   const page = html
     .replace('<link rel="stylesheet" href="./app.css" />', () => `<style>${asset('.css')}</style>`)
     .replace('<script src="./app.js"></script>', () => `<script>${asset('.js')}</script>`);

@@ -47,6 +47,7 @@ function Lesson({ lesson, group, onCheck, onStart }) {
   );
 }
 
+// 步骤说明来自 guide/chapters.js。切换步骤只改变提示和高亮，选座操作留给用户执行。
 function Walkthrough({ guide, onGuide, checking }) {
   const { lesson, index } = guide;
   const step = lesson.steps[index];
@@ -87,10 +88,12 @@ function Walkthrough({ guide, onGuide, checking }) {
 }
 
 export default function Exercises({ guide, onGuide, checking }) {
+  // groups 保存每关的验收结果。完成度由用例计算，与跟练走到第几步相互独立。
   const [groups, setGroups] = useState(null);
   const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => {
+    // 验收包含异步用例。Effect 已清理时，忽略这一轮晚到的结果。
     let cancelled = false;
     runChecks(patterns).then(results => {
       if (cancelled) return;
@@ -104,6 +107,7 @@ export default function Exercises({ guide, onGuide, checking }) {
   const progress = `${groups.filter(passed).length} / ${groups.length} 已完成`;
 
   async function check(index) {
+    // 单关验收保留所有关卡的索引，未运行的组为空，只合并本次检查的那一项。
     const result = (await runChecks(patterns, index + 1))[index];
     setGroups(current => current.map((group, i) => i === index ? result : group));
   }
