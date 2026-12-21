@@ -1,0 +1,14 @@
+design-patterns-lab/from-scratch/lessons/05-state/chat-generation.practice.ts
+  h_3876a1d87f96ce 27-31,36-44,47-60,63-73,76-86,91-96,99-103,105-109,111-115,117-121,123-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "9492213c2efe45d9fbd1d8e21d26ab991315cfc3",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
