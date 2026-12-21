@@ -22,24 +22,110 @@ function regenerateResponse() { calls.push('regenerate') }
 function finishGeneration() { calls.push('complete') }
 function recordError(error: Error) { calls.push('fail:' + error.message) }
 
-// TODO 1: 定义统一状态行为契约，返回下一状态或 void。
-interface State {}
+//  1: 定义统一状态行为契约，返回下一状态或 void。
+interface State {
+  send: (message: string) => StateName | void
+  stop: () => StateName | void
+  regenerate: () => StateName | void
+  complete: () => StateName | void
+  fail: (error: Error) => StateName | void
+}
 
-// TODO 2: 实现四个状态对象。
-const idleState: State = {}
-const generatingState: State = {}
-const completedState: State = {}
-const failedState: State = {}
+//  2: 实现四个状态对象。
+const idleState: State = {
+  // 空闲状态：发送消息开始生成
+  send: (message: string): StateName => {
+    startGeneration(message)
+    return 'generating'
+  },
+  stop: () => { },
+  regenerate: () => { },
+  complete: () => { },
+  fail: (error: Error) => { },
+}
+const generatingState: State = {
+  send: () => { },
+  stop: () => {
+    stopGeneration()
+    return 'completed'
+  },
+  regenerate: () => { },
+  complete: (): StateName => {
+    finishGeneration()
+    return 'completed'
+  },
+  fail: (error: Error) => {
+    recordError(error)
+    return 'failed'
+  }
+}
+const completedState: State = {
+  send: (message: string): StateName => {
+    startGeneration(message)
+    return 'generating'
+  },
+  stop: () => { },
+  regenerate: () => {
+    regenerateResponse()
+    return 'generating'
+  },
+  complete: () => { },
+  fail: () => { },
+}
+const failedState: State = {
+  send: (message: string): StateName => {
+    startGeneration(message)
+    return 'generating'
+  },
+  stop: () => { },
+  regenerate: (): StateName => {
+    regenerateResponse()
+    return 'generating'
+  },
+  complete: () => { },
+  fail: () => { },
+}
 
-// TODO 3: 建立状态集合，持有当前状态。
+//  3: 建立状态集合，持有当前状态。
 let currentState: StateName = 'idle'
+const states: Record<StateName, State> = {
+  idle: idleState,
+  generating: generatingState,
+  completed: completedState,
+  failed: failedState,
+}
 
-// TODO 4: 委托当前状态执行行为，统一更新状态。
-function send(message: string): void { throw new Error('TODO') }
-function stop(): void { throw new Error('TODO') }
-function regenerate(): void { throw new Error('TODO') }
-function complete(): void { throw new Error('TODO') }
-function fail(error: Error): void { throw new Error('TODO') }
+//  4: 委托当前状态执行行为，统一更新状态。
+function send(message: string): void {
+  const nextState = states[currentState].send(message)
+  if (nextState) {
+    currentState = nextState
+  }
+}
+function stop(): void {
+  const nextState = states[currentState].stop()
+  if (nextState) {
+    currentState = nextState
+  }
+}
+function regenerate(): void {
+  const nextState = states[currentState].regenerate()
+  if (nextState) {
+    currentState = nextState
+  }
+}
+function complete(): void {
+  const nextState = states[currentState].complete()
+  if (nextState) {
+    currentState = nextState
+  }
+}
+function fail(error: Error): void {
+  const nextState = states[currentState].fail(error)
+  if (nextState) {
+    currentState = nextState
+  }
+}
 
 // 以下为验收区：不要修改。覆盖全部 20 个状态/事件组合。
 const events = {
