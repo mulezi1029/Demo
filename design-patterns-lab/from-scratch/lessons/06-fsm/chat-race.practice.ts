@@ -11,9 +11,55 @@ type Snapshot = Readonly<{
 }>
 type Reply = {type:'FAIL', requestId:string, error:string} | {type:'COMPLETE', requestId:string}
 
+
+type StateName = Snapshot['state']
+type Context = Snapshot['context']
+
+interface Transition {
+  target: StateName
+  guard: (ctx: Context, event: Reply) => boolean
+  updateContext: (ctx: Context, event: Reply) => Context
+}
+
+type TransitionTable = Partial<
+  Record<StateName, Partial<Record<Reply['type'], Transition>>>
+  >
+
+const transitionTable: TransitionTable = {
+  generating: {
+    FAIL: {
+      target: 'failed',
+      guard: (ctx: Context, event: Reply) => event.requestId === ctx.requestId,
+      updateContext: (ctx: Context, event: Reply) => ({
+        ...ctx,
+        requestId: null,
+        error: event.type === 'FAIL' ? event.error : null,
+      } as const)
+    },
+    COMPLETE: {
+      target: 'completed',
+      guard: (ctx: Context, event: Reply) => event.requestId === ctx.requestId,
+      updateContext: (ctx: Context, event: Reply) => ({
+        ...ctx,
+        requestId: null,
+        error: null,
+      } as const)
+    },
+  }
+}
+
 function transition(s: Snapshot, e: Reply): Snapshot | undefined {
   // TODO 1 先校验，再计算下一份快照
-  throw Error('TODO 1')
+  const rule = transitionTable[s.state]?.[e.type]
+  if (!rule) return undefined
+  if (!rule.guard(s.context, e)) return undefined
+
+  const nextContext = rule.updateContext(s.context, e)
+
+  return {
+    state: rule.target,
+    context: nextContext
+  }
 }
 
 function createChat(initial: Snapshot, effect: (next: Snapshot) => void) {
@@ -22,7 +68,10 @@ function createChat(initial: Snapshot, effect: (next: Snapshot) => void) {
   const can = (e: Reply) => preview(e) !== undefined
   function dispatch(e: Reply) {
     // TODO 2 复用 preview，忽略无效事件，提交并执行副作用
-    throw Error('TODO 2')
+    const next = preview(e)
+    if (!next) return
+    snapshot = next
+    effect(next)
   }
   return {can, preview, dispatch, read: () => snapshot}
 }
