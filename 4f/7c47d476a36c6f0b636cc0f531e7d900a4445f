@@ -1,0 +1,14 @@
+design-patterns-lab/from-scratch/lessons/06-fsm/chat-race.practice.ts
+  h_3876a1d87f96ce 14-50,53-62,71-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "4f7c47d476a36c6f0b636cc0f531e7d900a4445f",
+  "prompts": {},
+  "humans": {
+    "h_3876a1d87f96ce": {
+      "author": "cy <cheny56@trip.com>"
+    }
+  }
+}
