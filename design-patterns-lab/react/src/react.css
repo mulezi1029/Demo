@@ -140,3 +140,15 @@ dialog { box-shadow: 0 18px 68px #10112f33; }
 @media (prefers-reduced-motion: reduce) {
   .chair { transition: none; }
 }
+
+.uploader { display: grid; gap: 12px; padding: 20px; overflow-wrap: anywhere; }
+.uploader h2 { margin: 0; font-size: 18px; }
+.uploader label, .uploader span { font-size: 14px; }
+.uploader input, .uploader progress { display: block; width: 100%; margin-top: 8px; accent-color: #5942dc; }
+.uploader label { min-width: 0; }
+.uploader button, .uploader input::file-selector-button {
+  padding: 8px 14px; margin-right: 8px; border: none; border-radius: 8px;
+  background: #efeaff; color: #4633ab; cursor: pointer;
+}
+.uploader button:first-child { color: white; background: #5741cb; }
+.uploader [role=alert] { color: #b42318; }

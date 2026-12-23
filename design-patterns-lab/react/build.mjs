@@ -20,7 +20,14 @@ if (process.argv.includes('--dev')) {
   });
   await dev.watch();
   const host = process.env.HOST || '127.0.0.1';
-  const { port } = await dev.serve({ servedir: 'public', host, port: Number(process.env.PORT || 5173) });
+  const port = Number(process.env.PORT || 5173);
+  if (host === '127.0.0.1') {
+    const { serveLab } = await import('./upload-server.mjs');
+    const upstream = await dev.serve({ servedir: 'public', host, port: 0 });
+    serveLab(port, upstream.port);
+  } else {
+    await dev.serve({ servedir: 'public', host, port });
+  }
   console.log(`Pattern Lab → http://${host}:${port}/`);
 } else {
   // 离线模式先在内存中生成脚本和样式，再嵌入 HTML。海报已转成数据地址，单个文件就能独立打开。

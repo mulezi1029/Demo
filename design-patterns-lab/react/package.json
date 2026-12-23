@@ -6,7 +6,7 @@
     "dev": "node build.mjs --dev",
     "start": "npm run dev",
     "build": "node build.mjs",
-    "test": "node --test ../tests/baseline.test.js && node ../check.js",
+    "test": "node --test upload.test.mjs ../tests/baseline.test.js && node ../check.js",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {

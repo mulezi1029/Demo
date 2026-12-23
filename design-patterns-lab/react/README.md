@@ -69,3 +69,22 @@ npm run test:e2e                  # 构建离线页后，检查跟练、订阅�
 ```
 
 第 8 关起步时有 3 项行为验收待完成，`npm test` 会返回退出码 1。浏览器测试覆盖起步版和完成版的交互，会自行启动本地测试服务，使用端口 4173。如已安装 Chromium，可用环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定可执行文件路径。
+
+## 文件上传实战（第 6、8 课）
+
+在 design-patterns-lab/react 下运行 `npm ci` 和 `npm run dev`，打开 http://127.0.0.1:5173/，在「选座记录」下方选择文件并点击「开始上传」。可用浏览器 Network 限速观察暂停与恢复。单文件上限 20 MiB，每片 512 KiB。开发服务仅在默认本机地址启用，离线 HTML 无法单独接收文件。
+
+```jsx
+import FileUpload from './src/upload/FileUpload';
+
+<FileUpload
+  checks={[file => file.type === 'application/pdf' ? null : '请选择 PDF']}
+  onComplete={({ file, uploadId }) => console.log(file.name, uploadId)}
+/>
+```
+
+- 第 8 课的 createAsyncChain 先检查空文件、大小，再按顺序执行 checks。每项接收 (file, signal)，返回 null 放行，返回提示字符串拦截，支持 Promise。业务端仍需在服务端校验文件。
+- 第 6 课的 upload-machine.ts 与原验收脚本共享。Task 为每次选择创建状态机，用 can 和 preview 决定按钮。暂停中止当前请求，恢复生成新请求 ID，网络失败最多手动重试两次。
+- transfer.mjs 使用同一 uploadId 请求 HEAD /uploads/{id}，读取 Upload-Offset（新文件为 0），再 PUT 原始分片，携带 Upload-Offset 和 Upload-Length，响应头返回已写入的下一字节位置。进度只用于展示。替换协议可传 transport({ file, uploadId, endpoint, signal, progress })，成功时 resolve，失败时 reject，永久错误标记 permanent 为 true。
+- 文件以 UUID 保存在 react/.uploads/，已忽略 Git 跟踪。取消、换文件或刷新会丢弃前端会话，磁盘上的分片需自行清理。开发服务不提供用户鉴权、过期清理或跨页面续传，请勿公开部署。
+- npm test 覆盖真实分片写入、中止、恢复与字节比对。npm run test:e2e 包含浏览器断网重试用例。

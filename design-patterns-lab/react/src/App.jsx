@@ -1,3 +1,4 @@
+import FileUpload from './upload/FileUpload';
 import { useEffect, useState } from 'react';
 import { Activity, Atom, BookOpen, ChevronRight, CodeXml, RotateCcw } from 'lucide-react';
 import Cinema from './Cinema';
@@ -85,6 +86,7 @@ export default function App() {
             <Activity /><span>选座记录</span><small id="counter">变更 {order.count} 次</small>
             <ChevronRight />
           </button>
+          <FileUpload />
         </aside>
       </main>
       {dialog === 'help' && <Dialog title="练习指南" onClose={() => setDialog(null)}><Help /></Dialog>}
